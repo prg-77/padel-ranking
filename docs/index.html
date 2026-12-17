@@ -4,15 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ranking FIP de Pádel</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
   <header class="header">
     <div class="container header-inner">
-      <div>
-        <h1>Ranking FIP de Pádel</h1>
-        <p id="meta-info" class="meta">Cargando datos...</p>
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">FIP</div>
+        <div>
+          <h1>Ranking de Pádel</h1>
+          <p id="meta-info" class="meta">Cargando datos...</p>
+        </div>
       </div>
+
       <div class="switchers">
         <div class="segmented" role="group" aria-label="Tipo de ranking">
           <button class="seg-btn active" data-type="official">FIP Oficial</button>
@@ -26,40 +35,79 @@
     </div>
   </header>
 
-  <main class="container">
-    <section class="controls">
-      <input
-        id="search-input"
-        type="search"
-        placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
-        autocomplete="off"
-      />
-      <select id="country-filter" aria-label="Filtrar por nacionalidad">
-        <option value="">Todas las nacionalidades</option>
-      </select>
+  <main class="container main-content">
+    <section class="toolbar" aria-label="Filtros de búsqueda">
+      <div class="search-box">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="country-picker" id="country-picker">
+        <button
+          type="button"
+          id="country-trigger"
+          class="country-trigger"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+        >
+          <span id="country-trigger-label" class="country-trigger-label">Todas las nacionalidades</span>
+          <span class="country-trigger-actions">
+            <span id="country-clear" class="country-clear hidden" title="Limpiar país" role="button" tabindex="0" aria-label="Limpiar filtro de país">&times;</span>
+            <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            </svg>
+          </span>
+        </button>
+
+        <div id="country-dropdown" class="country-dropdown hidden" role="dialog" aria-label="Seleccionar país">
+          <div class="country-search-wrap">
+            <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input
+              id="country-search"
+              type="text"
+              placeholder="Escribe un país (ej. España, AR)..."
+              autocomplete="off"
+            />
+          </div>
+          <ul id="country-options" class="country-options" role="listbox"></ul>
+        </div>
+      </div>
     </section>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Nacionalidad</th>
-            <th class="col-rank">Ranking</th>
-            <th class="col-diff">Variación</th>
-            <th class="col-points">Puntos</th>
-          </tr>
-        </thead>
-        <tbody id="ranking-body">
-          <tr><td colspan="5" class="status-cell">Cargando ranking...</td></tr>
-        </tbody>
-      </table>
+    <div class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-rank">Ranking</th>
+              <th>Nombre</th>
+              <th class="col-country">Nacionalidad</th>
+              <th class="col-diff">Variación</th>
+              <th class="col-points">Puntos</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body">
+            <tr><td colspan="5" class="status-cell">Cargando ranking...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <nav class="pagination" aria-label="Paginación">
-      <button id="prev-page" disabled>Anterior</button>
-      <span id="page-info">Página 1</span>
-      <button id="next-page" disabled>Siguiente</button>
+      <button id="prev-page" class="page-btn" disabled>&larr; Anterior</button>
+      <span id="page-info" class="page-info">Página 1</span>
+      <button id="next-page" class="page-btn" disabled>Siguiente &rarr;</button>
     </nav>
   </main>
 
@@ -71,6 +119,6 @@
     </div>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
