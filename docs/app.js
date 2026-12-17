@@ -12,6 +12,7 @@ const state = {
   countryQuery: "",
   countryOpen: false,
   highlightedIndex: 0,
+  expandedCountries: new Set(),
 };
 
 const els = {
@@ -267,12 +268,20 @@ function buildCountryRanking(players) {
         pointsDiff: 0,
         hasPointsDiff: false,
         bestPlayer: null,
+        players: [],
       };
       map.set(code, entry);
     }
 
     entry.totalPoints += pts;
     entry.playerCount += 1;
+    entry.players.push({
+      id: p.id,
+      name: p.name || "",
+      ranking: rank,
+      points: pts,
+      points_diff: hasDiff ? p.points_diff : null,
+    });
 
     if (hasDiff) {
       entry.pointsDiff += p.points_diff;
@@ -292,6 +301,14 @@ function buildCountryRanking(players) {
     }
   }
 
+  for (const entry of map.values()) {
+    entry.players.sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (a.ranking !== b.ranking) return a.ranking - b.ranking;
+      return a.name.localeCompare(b.name, "es");
+    });
+  }
+
   const list = [...map.values()].sort((a, b) => {
     if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
     if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
@@ -306,6 +323,80 @@ function buildCountryRanking(players) {
     sharePct: grandTotalPoints > 0 ? (item.totalPoints / grandTotalPoints) * 100 : 0,
     barPct: maxPoints > 0 ? (item.totalPoints / maxPoints) * 100 : 0,
   }));
+}
+
+function renderContributorsDrawer(country) {
+  const showFilter = country.players.length > 8;
+  const topPlayerPts = country.players.length > 0 ? country.players[0].points : 0;
+
+  const rowsHtml = country.players
+    .map((p, idx) => {
+      const pctOfCountry = country.totalPoints > 0 ? (p.points / country.totalPoints) * 100 : 0;
+      const pctLabel = pctOfCountry >= 0.1 ? `${pctOfCountry.toFixed(1)}%` : (p.points > 0 ? "<0.1%" : "0%");
+      const barWidth = topPlayerPts > 0 ? Math.max(p.points > 0 ? 3 : 0, Math.round((p.points / topPlayerPts) * 100)) : 0;
+      const globalRankHtml = Number.isFinite(p.ranking)
+        ? `<span class="contrib-global-rank" title="Ranking mundial">#${escapeHtml(p.ranking)}</span>`
+        : "";
+
+      return `
+        <div class="contributor-row" data-player-name="${escapeHtml(normalize(p.name))}">
+          <span class="contrib-pos">${idx + 1}</span>
+          <div class="contrib-player">
+            <span class="avatar avatar-sm">${escapeHtml(initials(p.name))}</span>
+            <div class="contrib-name-wrap">
+              <span class="contrib-name">${escapeHtml(p.name)}</span>
+              ${globalRankHtml}
+            </div>
+          </div>
+          <div class="contrib-share" title="Aporta el ${pctLabel} de los puntos de ${escapeHtml(country.name)}">
+            <div class="contrib-share-track"><div class="contrib-share-fill" style="width:${barWidth}%"></div></div>
+            <span class="contrib-share-pct">${pctLabel}</span>
+          </div>
+          <div class="contrib-points">
+            <span class="contrib-points-val">${p.points.toLocaleString("es-ES")}</span><span class="contrib-points-unit">pts</span>
+            ${formatPointsDiff(p.points_diff)}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  return `
+    <tr class="country-detail-row" data-detail-for="${escapeHtml(country.code)}">
+      <td colspan="5">
+        <div class="contributors-panel">
+          <div class="contributors-header">
+            <div class="contributors-title-group">
+              <span class="contributors-title">Contribuidores de ${escapeHtml(country.name)}</span>
+              <span class="contributors-subtitle" data-contrib-counter>
+                ${country.playerCount.toLocaleString("es-ES")} ${country.playerCount === 1 ? "jugador" : "jugadores"} · ${country.totalPoints.toLocaleString("es-ES")} pts totales
+              </span>
+            </div>
+            ${
+              showFilter
+                ? `<div class="contributors-search-wrap">
+                     <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                       <circle cx="11" cy="11" r="7"></circle>
+                       <path d="m20 20-3.5-3.5"></path>
+                     </svg>
+                     <input
+                       type="search"
+                       class="contributors-filter"
+                       placeholder="Filtrar en ${escapeHtml(country.name)}..."
+                       autocomplete="off"
+                     />
+                   </div>`
+                : ""
+            }
+          </div>
+          <div class="contributors-list">
+            ${rowsHtml}
+            <div class="contributors-empty hidden">No se encontraron jugadores con ese nombre.</div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `;
 }
 
 /* View Switching UI */
@@ -330,17 +421,12 @@ function syncViewControls() {
   }
 }
 
-function switchView(nextView, { countryFilter = null } = {}) {
+function switchView(nextView) {
   state.view = nextView;
   state.search = "";
   els.search.value = "";
   state.page = 1;
-
-  if (countryFilter !== null) {
-    state.country = countryFilter;
-    updateCountryTrigger();
-  }
-
+  state.expandedCountries.clear();
   syncViewControls();
   render();
 }
@@ -456,6 +542,7 @@ function renderCountriesView(dataset) {
   } else {
     els.tbody.innerHTML = slice
       .map((c) => {
+        const isExpanded = state.expandedCountries.has(c.code);
         const shareText = c.sharePct >= 0.1 ? `${c.sharePct.toFixed(1)}%` : "<0.1%";
         const barWidth = Math.max(2, Math.round(c.barPct));
         const leaderHtml = c.bestPlayer
@@ -465,11 +552,20 @@ function renderCountriesView(dataset) {
              </div>`
           : '<span class="diff-flat">—</span>';
 
-        return `
-      <tr class="country-row" data-country-code="${escapeHtml(c.code)}" title="Ver jugadores de ${escapeHtml(c.name)}">
+        const countryRowHtml = `
+      <tr
+        class="country-row ${isExpanded ? "is-expanded" : ""}"
+        data-country-code="${escapeHtml(c.code)}"
+        tabindex="0"
+        aria-expanded="${isExpanded}"
+        title="Haz clic para ${isExpanded ? "ocultar" : "desplegar"} contribuidores de ${escapeHtml(c.name)}"
+      >
         <td class="col-rank">${formatRankBadge(c.rank)}</td>
         <td>
           <div class="country-main-cell">
+            <svg class="expand-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            </svg>
             ${flagImgHtml(c.code, "flag-lg")}
             <div class="country-main-text">
               <span class="country-main-name">${escapeHtml(c.name)}</span>
@@ -493,6 +589,8 @@ function renderCountriesView(dataset) {
         </td>
       </tr>
     `;
+
+        return isExpanded ? countryRowHtml + renderContributorsDrawer(c) : countryRowHtml;
       })
       .join("");
   }
@@ -500,6 +598,15 @@ function renderCountriesView(dataset) {
   els.prev.disabled = state.page <= 1;
   els.next.disabled = state.page >= totalPages;
   els.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+}
+
+function toggleCountryExpand(code) {
+  if (state.expandedCountries.has(code)) {
+    state.expandedCountries.delete(code);
+  } else {
+    state.expandedCountries.add(code);
+  }
+  render();
 }
 
 function render() {
@@ -529,6 +636,7 @@ document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
     btn.classList.add("active");
     state.type = btn.dataset.type;
     state.page = 1;
+    state.expandedCountries.clear();
     loadDataset();
   });
 });
@@ -539,6 +647,7 @@ document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
     btn.classList.add("active");
     state.category = btn.dataset.category;
     state.page = 1;
+    state.expandedCountries.clear();
     loadDataset();
   });
 });
@@ -555,8 +664,38 @@ els.tbody.addEventListener("click", (e) => {
   if (!row) return;
   const code = row.dataset.countryCode;
   if (!code) return;
-  switchView("players", { countryFilter: code });
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  toggleCountryExpand(code);
+});
+
+els.tbody.addEventListener("keydown", (e) => {
+  if (state.view !== "countries") return;
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const row = e.target.closest("tr.country-row");
+  if (!row) return;
+  e.preventDefault();
+  const code = row.dataset.countryCode;
+  if (code) toggleCountryExpand(code);
+});
+
+els.tbody.addEventListener("input", (e) => {
+  if (!e.target.matches(".contributors-filter")) return;
+  const panel = e.target.closest(".contributors-panel");
+  if (!panel) return;
+
+  const q = normalize(e.target.value.trim());
+  const rows = panel.querySelectorAll(".contributor-row");
+  let visibleCount = 0;
+
+  rows.forEach((row) => {
+    const match = !q || (row.dataset.playerName || "").includes(q);
+    row.classList.toggle("hidden", !match);
+    if (match) visibleCount++;
+  });
+
+  const emptyEl = panel.querySelector(".contributors-empty");
+  if (emptyEl) {
+    emptyEl.classList.toggle("hidden", visibleCount > 0);
+  }
 });
 
 els.countryTrigger.addEventListener("click", (e) => {
@@ -629,6 +768,7 @@ document.addEventListener("click", (e) => {
 els.prev.addEventListener("click", () => {
   if (state.page > 1) {
     state.page--;
+    state.expandedCountries.clear();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -636,9 +776,11 @@ els.prev.addEventListener("click", () => {
 
 els.next.addEventListener("click", () => {
   state.page++;
+  state.expandedCountries.clear();
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 syncViewControls();
 loadDataset();
+
