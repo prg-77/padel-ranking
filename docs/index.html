@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking FIP de Pádel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <div>
+        <h1>Ranking FIP de Pádel</h1>
+        <p id="meta-info" class="meta">Cargando datos...</p>
+      </div>
+      <div class="switchers">
+        <div class="segmented" role="group" aria-label="Tipo de ranking">
+          <button class="seg-btn active" data-type="official">FIP Oficial</button>
+          <button class="seg-btn" data-type="race">FIP Race</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Categoría">
+          <button class="seg-btn active" data-category="men">Masculino</button>
+          <button class="seg-btn" data-category="women">Femenino</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
+        autocomplete="off"
+      />
+      <select id="country-filter" aria-label="Filtrar por país">
+        <option value="">Todos los países</option>
+      </select>
+      <select id="side-filter" aria-label="Filtrar por posición">
+        <option value="">Cualquier lado</option>
+        <option value="drive">Drive</option>
+        <option value="reves">Revés</option>
+      </select>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-diff">Var.</th>
+            <th>Jugador</th>
+            <th>País</th>
+            <th>Lado</th>
+            <th class="col-points">Puntos</th>
+          </tr>
+        </thead>
+        <tbody id="ranking-body">
+          <tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pagination" aria-label="Paginación">
+      <button id="prev-page" disabled>Anterior</button>
+      <span id="page-info">Página 1</span>
+      <button id="next-page" disabled>Siguiente</button>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        Plataforma independiente no afiliada ni respaldada por la Federación Internacional de Pádel (FIP) ni por Premier Padel.
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
