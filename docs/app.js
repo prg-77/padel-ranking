@@ -1,6 +1,7 @@
 const PAGE_SIZE = 50;
 
 const state = {
+  view: "players", // "players" | "countries"
   type: "official",
   category: "men",
   search: "",
@@ -15,6 +16,9 @@ const state = {
 
 const els = {
   meta: document.getElementById("meta-info"),
+  toolbar: document.getElementById("toolbar"),
+  countriesHint: document.getElementById("countries-hint"),
+  thead: document.getElementById("table-head"),
   tbody: document.getElementById("ranking-body"),
   search: document.getElementById("search-input"),
   countryPicker: document.getElementById("country-picker"),
@@ -68,12 +72,13 @@ function initials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function flagImgHtml(code) {
+function flagImgHtml(code, extraClass = "") {
   const clean = String(code || "").trim();
   if (clean.length !== 2) return "";
   const lower = clean.toLowerCase();
   const upper = clean.toUpperCase();
-  return `<img class="flag-img" src="https://flagcdn.com/w20/${encodeURIComponent(lower)}.png" srcset="https://flagcdn.com/w40/${encodeURIComponent(lower)}.png 2x" alt="Bandera ${escapeHtml(upper)}" loading="lazy" onerror="this.style.display='none'" />`;
+  const cls = extraClass ? `flag-img ${extraClass}` : "flag-img";
+  return `<img class="${cls}" src="https://flagcdn.com/w20/${encodeURIComponent(lower)}.png" srcset="https://flagcdn.com/w40/${encodeURIComponent(lower)}.png 2x" alt="Bandera ${escapeHtml(upper)}" loading="lazy" onerror="this.style.display='none'" />`;
 }
 
 function renderNationality(code) {
@@ -113,7 +118,7 @@ function formatPointsDiff(diff) {
   return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("es-ES")}</span>`;
 }
 
-/* Searchable Country Selector */
+/* Searchable Country Picker (Players view) */
 function buildCountriesList(players) {
   const counts = new Map();
   for (const p of players) {
@@ -237,7 +242,110 @@ function selectCountry(code) {
   render();
 }
 
-/* Data loading & Table rendering */
+/* Country Ranking Aggregation */
+function buildCountryRanking(players) {
+  const map = new Map();
+  let grandTotalPoints = 0;
+
+  for (const p of players) {
+    const code = (p.nationality || "").trim().toUpperCase();
+    if (!code) continue;
+
+    const pts = Number(p.points) || 0;
+    const rank = Number(p.ranking) || Infinity;
+    const hasDiff = typeof p.points_diff === "number" && !Number.isNaN(p.points_diff);
+
+    grandTotalPoints += pts;
+
+    let entry = map.get(code);
+    if (!entry) {
+      entry = {
+        code,
+        name: getCountryName(code),
+        totalPoints: 0,
+        playerCount: 0,
+        pointsDiff: 0,
+        hasPointsDiff: false,
+        bestPlayer: null,
+      };
+      map.set(code, entry);
+    }
+
+    entry.totalPoints += pts;
+    entry.playerCount += 1;
+
+    if (hasDiff) {
+      entry.pointsDiff += p.points_diff;
+      entry.hasPointsDiff = true;
+    }
+
+    if (
+      !entry.bestPlayer ||
+      rank < entry.bestPlayer.ranking ||
+      (rank === entry.bestPlayer.ranking && pts > entry.bestPlayer.points)
+    ) {
+      entry.bestPlayer = {
+        name: p.name || "",
+        ranking: rank,
+        points: pts,
+      };
+    }
+  }
+
+  const list = [...map.values()].sort((a, b) => {
+    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+    if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
+    return a.name.localeCompare(b.name, "es");
+  });
+
+  const maxPoints = list.length > 0 ? list[0].totalPoints : 0;
+
+  return list.map((item, idx) => ({
+    ...item,
+    rank: idx + 1,
+    sharePct: grandTotalPoints > 0 ? (item.totalPoints / grandTotalPoints) * 100 : 0,
+    barPct: maxPoints > 0 ? (item.totalPoints / maxPoints) * 100 : 0,
+  }));
+}
+
+/* View Switching UI */
+function syncViewControls() {
+  document.querySelectorAll(".view-tab").forEach((tab) => {
+    const active = tab.dataset.view === state.view;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+
+  if (state.view === "countries") {
+    closeCountryDropdown();
+    els.countryPicker.classList.add("hidden");
+    els.toolbar.classList.add("is-single-col");
+    els.countriesHint.classList.remove("hidden");
+    els.search.placeholder = "Buscar país (ej. España, Argentina, IT)...";
+  } else {
+    els.countryPicker.classList.remove("hidden");
+    els.toolbar.classList.remove("is-single-col");
+    els.countriesHint.classList.add("hidden");
+    els.search.placeholder = "Buscar jugador (ej. Tapia, Triay, Galán)...";
+  }
+}
+
+function switchView(nextView, { countryFilter = null } = {}) {
+  state.view = nextView;
+  state.search = "";
+  els.search.value = "";
+  state.page = 1;
+
+  if (countryFilter !== null) {
+    state.country = countryFilter;
+    updateCountryTrigger();
+  }
+
+  syncViewControls();
+  render();
+}
+
+/* Data Loading */
 async function loadDataset() {
   const key = `${state.type}_${state.category}`;
   if (!state.cache[key]) {
@@ -259,10 +367,17 @@ async function loadDataset() {
   render();
 }
 
-function render() {
-  const key = `${state.type}_${state.category}`;
-  const dataset = state.cache[key];
-  if (!dataset) return;
+/* Rendering */
+function renderPlayersView(dataset) {
+  els.thead.innerHTML = `
+    <tr>
+      <th class="col-rank">Ranking</th>
+      <th>Nombre</th>
+      <th class="col-country">Nacionalidad</th>
+      <th class="col-diff">Variación</th>
+      <th class="col-points">Puntos</th>
+    </tr>
+  `;
 
   const q = normalize(state.search);
   const filtered = dataset.players.filter((p) => {
@@ -310,7 +425,104 @@ function render() {
   els.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
 }
 
+function renderCountriesView(dataset) {
+  els.thead.innerHTML = `
+    <tr>
+      <th class="col-rank">Ranking</th>
+      <th>País</th>
+      <th class="col-players-count">Jugadores</th>
+      <th>Líder del país</th>
+      <th class="col-points">Puntos totales</th>
+    </tr>
+  `;
+
+  const allCountries = buildCountryRanking(dataset.players);
+  const q = normalize(state.search.trim());
+  const filtered = q
+    ? allCountries.filter((c) => normalize(c.name).includes(q) || normalize(c.code).includes(q))
+    : allCountries;
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+
+  const start = (state.page - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  const totalRankedPlayers = filtered.reduce((acc, c) => acc + c.playerCount, 0);
+  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length} países · ${totalRankedPlayers.toLocaleString("es-ES")} jugadores`;
+
+  if (slice.length === 0) {
+    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">No se encontraron países con esa búsqueda.</td></tr>';
+  } else {
+    els.tbody.innerHTML = slice
+      .map((c) => {
+        const shareText = c.sharePct >= 0.1 ? `${c.sharePct.toFixed(1)}%` : "<0.1%";
+        const barWidth = Math.max(2, Math.round(c.barPct));
+        const leaderHtml = c.bestPlayer
+          ? `<div class="leader-cell">
+               <span class="leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span>
+               <span>${escapeHtml(c.bestPlayer.name)}</span>
+             </div>`
+          : '<span class="diff-flat">—</span>';
+
+        return `
+      <tr class="country-row" data-country-code="${escapeHtml(c.code)}" title="Ver jugadores de ${escapeHtml(c.name)}">
+        <td class="col-rank">${formatRankBadge(c.rank)}</td>
+        <td>
+          <div class="country-main-cell">
+            ${flagImgHtml(c.code, "flag-lg")}
+            <div class="country-main-text">
+              <span class="country-main-name">${escapeHtml(c.name)}</span>
+              <span class="country-code-tag">${escapeHtml(c.code)}</span>
+            </div>
+          </div>
+        </td>
+        <td class="col-players-count">
+          <span class="players-pill">${c.playerCount.toLocaleString("es-ES")}</span>
+        </td>
+        <td>${leaderHtml}</td>
+        <td class="col-points">
+          <div class="points-bar-wrap">
+            <span class="points-main">${c.totalPoints.toLocaleString("es-ES")}</span>
+            ${c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : ""}
+            <div class="points-share-row" title="${shareText} del total mundial de puntos">
+              <div class="share-track"><div class="share-fill" style="width:${barWidth}%"></div></div>
+              <span class="share-pct">${shareText}</span>
+            </div>
+          </div>
+        </td>
+      </tr>
+    `;
+      })
+      .join("");
+  }
+
+  els.prev.disabled = state.page <= 1;
+  els.next.disabled = state.page >= totalPages;
+  els.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+}
+
+function render() {
+  const key = `${state.type}_${state.category}`;
+  const dataset = state.cache[key];
+  if (!dataset) return;
+
+  if (state.view === "countries") {
+    renderCountriesView(dataset);
+  } else {
+    renderPlayersView(dataset);
+  }
+}
+
 /* Events */
+document.querySelectorAll(".view-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const nextView = tab.dataset.view;
+    if (nextView === state.view) return;
+    switchView(nextView);
+  });
+});
+
 document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".seg-btn[data-type]").forEach((b) => b.classList.remove("active"));
@@ -335,6 +547,16 @@ els.search.addEventListener("input", (e) => {
   state.search = e.target.value;
   state.page = 1;
   render();
+});
+
+els.tbody.addEventListener("click", (e) => {
+  if (state.view !== "countries") return;
+  const row = e.target.closest("tr.country-row");
+  if (!row) return;
+  const code = row.dataset.countryCode;
+  if (!code) return;
+  switchView("players", { countryFilter: code });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 els.countryTrigger.addEventListener("click", (e) => {
@@ -418,5 +640,5 @@ els.next.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+syncViewControls();
 loadDataset();
-
