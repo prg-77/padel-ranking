@@ -5,7 +5,6 @@ const state = {
   category: "men",
   search: "",
   country: "",
-  side: "",
   page: 1,
   cache: {},
 };
@@ -15,7 +14,6 @@ const els = {
   tbody: document.getElementById("ranking-body"),
   search: document.getElementById("search-input"),
   country: document.getElementById("country-filter"),
-  side: document.getElementById("side-filter"),
   prev: document.getElementById("prev-page"),
   next: document.getElementById("next-page"),
   pageInfo: document.getElementById("page-info"),
@@ -43,18 +41,26 @@ function initials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function countryFlag(code) {
-  if (!code || code.length !== 2) return "";
-  return code
-    .toUpperCase()
-    .replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
-}
+function renderNationality(code) {
+  if (!code) return "—";
+  const clean = String(code).trim();
+  const upper = clean.toUpperCase();
+  if (clean.length !== 2) return escapeHtml(upper);
 
-function formatSide(side) {
-  if (side === "drive") return "Drive";
-  if (side === "reves") return "Revés";
-  if (side === "both") return "Ambos";
-  return "—";
+  const lower = clean.toLowerCase();
+  return `
+    <span class="country-cell">
+      <img
+        class="flag-img"
+        src="https://flagcdn.com/w20/${encodeURIComponent(lower)}.png"
+        srcset="https://flagcdn.com/w40/${encodeURIComponent(lower)}.png 2x"
+        alt="Bandera ${escapeHtml(upper)}"
+        loading="lazy"
+        onerror="this.style.display='none'"
+      />
+      <span>${escapeHtml(upper)}</span>
+    </span>
+  `;
 }
 
 function formatRankDiff(diff) {
@@ -74,17 +80,16 @@ function formatPointsDiff(diff) {
 async function loadDataset() {
   const key = `${state.type}_${state.category}`;
   if (!state.cache[key]) {
-    els.tbody.innerHTML = '<tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>';
+    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">Cargando ranking...</td></tr>';
     try {
       const resp = await fetch(`data/ranking_${key}.json`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.cache[key] = await resp.json();
     } catch (err) {
-      els.meta.textContent = "Sin datos cargados todavía";
-      els.tbody.innerHTML = `<tr><td colspan="6" class="status-cell">
-        No se encontró <code>data/ranking_${key}.json</code>.<br/>
-        Ejecuta primero <code>python scripts/sync_rankings.py --test</code> y abre la web con
-        <code>python -m http.server -d docs 8000</code>.
+      els.meta.textContent = "Error al cargar los datos";
+      els.tbody.innerHTML = `<tr><td colspan="5" class="status-cell">
+        No se pudo leer <code>data/ranking_${key}.json</code>.
+        Si estás en local, abre la web con <code>python -m http.server -d docs 8000</code>.
       </td></tr>`;
       return;
     }
@@ -95,11 +100,11 @@ async function loadDataset() {
 }
 
 function populateCountries(players) {
-  const countries = [...new Set(players.map((p) => p.nationality).filter(Boolean))].sort();
+  const countries = [...new Set(players.map((p) => (p.nationality || "").trim().toUpperCase()).filter(Boolean))].sort();
   const prevValue = state.country;
 
-  els.country.innerHTML = '<option value="">Todos los países</option>' +
-    countries.map((c) => `<option value="${escapeHtml(c)}">${countryFlag(c)} ${escapeHtml(c)}</option>`).join("");
+  els.country.innerHTML = '<option value="">Todas las nacionalidades</option>' +
+    countries.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
 
   if (countries.includes(prevValue)) {
     els.country.value = prevValue;
@@ -117,8 +122,7 @@ function render() {
   const q = normalize(state.search);
   const filtered = dataset.players.filter((p) => {
     if (q && !normalize(p.name).includes(q)) return false;
-    if (state.country && p.nationality !== state.country) return false;
-    if (state.side && p.side !== state.side) return false;
+    if (state.country && (p.nationality || "").trim().toUpperCase() !== state.country) return false;
     return true;
   });
 
@@ -131,20 +135,19 @@ function render() {
   els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length} jugadores`;
 
   if (slice.length === 0) {
-    els.tbody.innerHTML = '<tr><td colspan="6" class="status-cell">No hay jugadores con esos filtros.</td></tr>';
+    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">No hay jugadores con esos filtros.</td></tr>';
   } else {
     els.tbody.innerHTML = slice.map((p) => `
       <tr>
-        <td class="col-rank">${p.ranking}</td>
-        <td class="col-diff">${formatRankDiff(p.ranking_diff)}</td>
         <td>
           <div class="player-cell">
             <span class="avatar">${escapeHtml(initials(p.name))}</span>
             <span>${escapeHtml(p.name)}</span>
           </div>
         </td>
-        <td>${p.nationality ? `${countryFlag(p.nationality)} ${escapeHtml(p.nationality)}` : "—"}</td>
-        <td>${formatSide(p.side)}</td>
+        <td>${renderNationality(p.nationality)}</td>
+        <td class="col-rank">${p.ranking}</td>
+        <td class="col-diff">${formatRankDiff(p.ranking_diff)}</td>
         <td class="col-points">
           ${Number(p.points).toLocaleString("es-ES")}
           ${formatPointsDiff(p.points_diff)}
@@ -186,12 +189,6 @@ els.search.addEventListener("input", (e) => {
 
 els.country.addEventListener("change", (e) => {
   state.country = e.target.value;
-  state.page = 1;
-  render();
-});
-
-els.side.addEventListener("change", (e) => {
-  state.side = e.target.value;
   state.page = 1;
   render();
 });
