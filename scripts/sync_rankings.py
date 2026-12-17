@@ -81,7 +81,9 @@ def init_db(conn: sqlite3.Connection) -> None:
             short_name TEXT,
             category TEXT NOT NULL,
             nationality TEXT,
-            side TEXT
+            side TEXT,
+            age INTEGER,
+            birthdate TEXT
         );
 
         CREATE TABLE IF NOT EXISTS ranking_snapshots (
@@ -98,6 +100,33 @@ def init_db(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_snapshots_lookup
         ON ranking_snapshots (category, ranking_type, snapshot_date);
     """)
+
+    # Migración automática segura para bases de datos existentes
+    existing_cols = {
+        row[1] for row in conn.execute("PRAGMA table_info(players)").fetchall()
+    }
+    if "age" not in existing_cols:
+        conn.execute("ALTER TABLE players ADD COLUMN age INTEGER")
+    if "birthdate" not in existing_cols:
+        conn.execute("ALTER TABLE players ADD COLUMN birthdate TEXT")
+
+
+def parse_age(raw_age, raw_birthdate) -> int | None:
+    if raw_age is not None and str(raw_age).strip() != "":
+        try:
+            return int(float(raw_age))
+        except (ValueError, TypeError):
+            pass
+
+    if raw_birthdate:
+        try:
+            bdate = datetime.date.fromisoformat(str(raw_birthdate)[:10])
+            today = datetime.date.today()
+            return today.year - bdate.year - ((today.month, today.day) < (bdate.month, bdate.day))
+        except ValueError:
+            pass
+
+    return None
 
 
 def fetch_ranking(
@@ -152,15 +181,19 @@ def save_snapshot(
             snapshot_date = r.get("date") or fallback_date
             raw_points = r.get("points")
             points = int(round(float(raw_points))) if isinstance(raw_points, (int, float)) else 0
+            birthdate = r.get("birthdate") or None
+            age = parse_age(r.get("age"), birthdate)
 
             conn.execute("""
-                INSERT INTO players (id, name, short_name, category, nationality, side)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO players (id, name, short_name, category, nationality, side, age, birthdate)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name,
                     short_name = excluded.short_name,
                     nationality = excluded.nationality,
-                    side = excluded.side
+                    side = excluded.side,
+                    age = COALESCE(excluded.age, players.age),
+                    birthdate = COALESCE(excluded.birthdate, players.birthdate)
             """, (
                 int(r["id"]),
                 r.get("name") or "",
@@ -168,6 +201,8 @@ def save_snapshot(
                 category,
                 r.get("nationality"),
                 r.get("side"),
+                age,
+                birthdate,
             ))
 
             conn.execute("""
@@ -214,7 +249,9 @@ def export_latest_json(
             p.nationality,
             p.side,
             CASE WHEN prev.ranking IS NOT NULL THEN prev.ranking - cur.ranking ELSE NULL END AS ranking_diff,
-            CASE WHEN prev.points IS NOT NULL THEN cur.points - prev.points ELSE NULL END AS points_diff
+            CASE WHEN prev.points IS NOT NULL THEN cur.points - prev.points ELSE NULL END AS points_diff,
+            p.age,
+            p.birthdate
         FROM ranking_snapshots cur
         JOIN players p ON p.id = cur.player_id
         LEFT JOIN ranking_snapshots prev
@@ -246,6 +283,8 @@ def export_latest_json(
                 "side": r[6],
                 "ranking_diff": r[7],
                 "points_diff": r[8],
+                "age": r[9],
+                "birthdate": r[10],
             }
             for r in rows
         ],
