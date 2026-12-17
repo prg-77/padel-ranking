@@ -2,6 +2,7 @@ const PAGE_SIZE = 50;
 
 const state = {
   view: "players", // "players" | "countries"
+  countrySort: "points", // "points" | "top100" | "ranked"
   type: "official",
   category: "men",
   search: "",
@@ -19,6 +20,8 @@ const els = {
   meta: document.getElementById("meta-info"),
   toolbar: document.getElementById("toolbar"),
   countriesHint: document.getElementById("countries-hint"),
+  contentLayout: document.getElementById("content-layout"),
+  countriesSidebar: document.getElementById("countries-sidebar"),
   thead: document.getElementById("table-head"),
   tbody: document.getElementById("ranking-body"),
   search: document.getElementById("search-input"),
@@ -95,6 +98,13 @@ function renderNationality(code) {
       <span>${escapeHtml(upper)}</span>
     </span>
   `;
+}
+
+function formatAge(age) {
+  if (age === null || age === undefined || age === "") return '<span class="diff-flat">—</span>';
+  const n = Number(age);
+  if (!Number.isFinite(n) || n <= 0) return '<span class="diff-flat">—</span>';
+  return `${n}`;
 }
 
 function formatRankBadge(rank) {
@@ -244,9 +254,11 @@ function selectCountry(code) {
 }
 
 /* Country Ranking Aggregation */
-function buildCountryRanking(players) {
+function buildCountryRanking(players, sortBy) {
   const map = new Map();
   let grandTotalPoints = 0;
+  let grandTop100 = 0;
+  let grandRanked = 0;
 
   for (const p of players) {
     const code = (p.nationality || "").trim().toUpperCase();
@@ -255,8 +267,12 @@ function buildCountryRanking(players) {
     const pts = Number(p.points) || 0;
     const rank = Number(p.ranking) || Infinity;
     const hasDiff = typeof p.points_diff === "number" && !Number.isNaN(p.points_diff);
+    const isTop100 = Number.isFinite(rank) && rank <= 100 && pts >= 1;
+    const isRanked = pts >= 1;
 
     grandTotalPoints += pts;
+    if (isTop100) grandTop100 += 1;
+    if (isRanked) grandRanked += 1;
 
     let entry = map.get(code);
     if (!entry) {
@@ -265,6 +281,8 @@ function buildCountryRanking(players) {
         name: getCountryName(code),
         totalPoints: 0,
         playerCount: 0,
+        top100Count: 0,
+        rankedCount: 0,
         pointsDiff: 0,
         hasPointsDiff: false,
         bestPlayer: null,
@@ -275,12 +293,17 @@ function buildCountryRanking(players) {
 
     entry.totalPoints += pts;
     entry.playerCount += 1;
+    if (isTop100) entry.top100Count += 1;
+    if (isRanked) entry.rankedCount += 1;
+
     entry.players.push({
       id: p.id,
       name: p.name || "",
       ranking: rank,
       points: pts,
       points_diff: hasDiff ? p.points_diff : null,
+      isTop100,
+      isRanked,
     });
 
     if (hasDiff) {
@@ -309,29 +332,70 @@ function buildCountryRanking(players) {
     });
   }
 
-  const list = [...map.values()].sort((a, b) => {
-    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
-    if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
-    return a.name.localeCompare(b.name, "es");
+  let list = [...map.values()];
+
+  if (sortBy === "top100") {
+    list = list.filter((c) => c.top100Count > 0);
+    list.sort((a, b) => {
+      if (b.top100Count !== a.top100Count) return b.top100Count - a.top100Count;
+      if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+      return a.name.localeCompare(b.name, "es");
+    });
+  } else if (sortBy === "ranked") {
+    list = list.filter((c) => c.rankedCount > 0);
+    list.sort((a, b) => {
+      if (b.rankedCount !== a.rankedCount) return b.rankedCount - a.rankedCount;
+      if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+      return a.name.localeCompare(b.name, "es");
+    });
+  } else {
+    list.sort((a, b) => {
+      if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+      if (b.rankedCount !== a.rankedCount) return b.rankedCount - a.rankedCount;
+      return a.name.localeCompare(b.name, "es");
+    });
+  }
+
+  const getMetric = (c) =>
+    sortBy === "top100" ? c.top100Count : sortBy === "ranked" ? c.rankedCount : c.totalPoints;
+
+  const maxMetric = list.length > 0 ? getMetric(list[0]) : 0;
+  const grandMetric =
+    sortBy === "top100" ? grandTop100 : sortBy === "ranked" ? grandRanked : grandTotalPoints;
+
+  return list.map((item, idx) => {
+    const val = getMetric(item);
+    return {
+      ...item,
+      rank: idx + 1,
+      sharePct: grandMetric > 0 ? (val / grandMetric) * 100 : 0,
+      barPct: maxMetric > 0 ? (val / maxMetric) * 100 : 0,
+    };
   });
-
-  const maxPoints = list.length > 0 ? list[0].totalPoints : 0;
-
-  return list.map((item, idx) => ({
-    ...item,
-    rank: idx + 1,
-    sharePct: grandTotalPoints > 0 ? (item.totalPoints / grandTotalPoints) * 100 : 0,
-    barPct: maxPoints > 0 ? (item.totalPoints / maxPoints) * 100 : 0,
-  }));
 }
 
 function renderContributorsDrawer(country) {
-  const showFilter = country.players.length > 8;
-  const topPlayerPts = country.players.length > 0 ? country.players[0].points : 0;
+  const playersToShow =
+    state.countrySort === "top100"
+      ? country.players.filter((p) => p.isTop100)
+      : state.countrySort === "ranked"
+        ? country.players.filter((p) => p.isRanked)
+        : country.players;
 
-  const rowsHtml = country.players
+  const showFilter = playersToShow.length > 8;
+  const topPlayerPts = playersToShow.length > 0 ? playersToShow[0].points : 0;
+  const drawerTotalPts = playersToShow.reduce((acc, p) => acc + p.points, 0);
+
+  const titleSuffix =
+    state.countrySort === "top100"
+      ? "en el Top 100"
+      : state.countrySort === "ranked"
+        ? "con puntos en el ranking"
+        : "";
+
+  const rowsHtml = playersToShow
     .map((p, idx) => {
-      const pctOfCountry = country.totalPoints > 0 ? (p.points / country.totalPoints) * 100 : 0;
+      const pctOfCountry = drawerTotalPts > 0 ? (p.points / drawerTotalPts) * 100 : 0;
       const pctLabel = pctOfCountry >= 0.1 ? `${pctOfCountry.toFixed(1)}%` : (p.points > 0 ? "<0.1%" : "0%");
       const barWidth = topPlayerPts > 0 ? Math.max(p.points > 0 ? 3 : 0, Math.round((p.points / topPlayerPts) * 100)) : 0;
       const globalRankHtml = Number.isFinite(p.ranking)
@@ -348,7 +412,7 @@ function renderContributorsDrawer(country) {
               ${globalRankHtml}
             </div>
           </div>
-          <div class="contrib-share" title="Aporta el ${pctLabel} de los puntos de ${escapeHtml(country.name)}">
+          <div class="contrib-share" title="Aporta el ${pctLabel} de los puntos mostrados de ${escapeHtml(country.name)}">
             <div class="contrib-share-track"><div class="contrib-share-fill" style="width:${barWidth}%"></div></div>
             <span class="contrib-share-pct">${pctLabel}</span>
           </div>
@@ -367,9 +431,9 @@ function renderContributorsDrawer(country) {
         <div class="contributors-panel">
           <div class="contributors-header">
             <div class="contributors-title-group">
-              <span class="contributors-title">Contribuidores de ${escapeHtml(country.name)}</span>
-              <span class="contributors-subtitle" data-contrib-counter>
-                ${country.playerCount.toLocaleString("es-ES")} ${country.playerCount === 1 ? "jugador" : "jugadores"} · ${country.totalPoints.toLocaleString("es-ES")} pts totales
+              <span class="contributors-title">Contribuidores de ${escapeHtml(country.name)} ${titleSuffix}</span>
+              <span class="contributors-subtitle">
+                ${playersToShow.length.toLocaleString("es-ES")} ${playersToShow.length === 1 ? "jugador" : "jugadores"} · ${drawerTotalPts.toLocaleString("es-ES")} pts
               </span>
             </div>
             ${
@@ -412,11 +476,15 @@ function syncViewControls() {
     els.countryPicker.classList.add("hidden");
     els.toolbar.classList.add("is-single-col");
     els.countriesHint.classList.remove("hidden");
+    els.countriesSidebar.classList.remove("hidden");
+    els.contentLayout.classList.add("has-sidebar");
     els.search.placeholder = "Buscar país (ej. España, Argentina, IT)...";
   } else {
     els.countryPicker.classList.remove("hidden");
     els.toolbar.classList.remove("is-single-col");
     els.countriesHint.classList.add("hidden");
+    els.countriesSidebar.classList.add("hidden");
+    els.contentLayout.classList.remove("has-sidebar");
     els.search.placeholder = "Buscar jugador (ej. Tapia, Triay, Galán)...";
   }
 }
@@ -435,14 +503,14 @@ function switchView(nextView) {
 async function loadDataset() {
   const key = `${state.type}_${state.category}`;
   if (!state.cache[key]) {
-    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">Cargando ranking...</td></tr>';
+    els.tbody.innerHTML = '<tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>';
     try {
       const resp = await fetch(`data/ranking_${key}.json`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.cache[key] = await resp.json();
     } catch {
       els.meta.textContent = "Error al cargar los datos";
-      els.tbody.innerHTML = `<tr><td colspan="5" class="status-cell">
+      els.tbody.innerHTML = `<tr><td colspan="6" class="status-cell">
         No se pudo leer <code>data/ranking_${key}.json</code>.
       </td></tr>`;
       return;
@@ -460,6 +528,7 @@ function renderPlayersView(dataset) {
       <th class="col-rank">Ranking</th>
       <th>Nombre</th>
       <th class="col-country">Nacionalidad</th>
+      <th class="col-age">Edad</th>
       <th class="col-diff">Variación</th>
       <th class="col-points">Puntos</th>
     </tr>
@@ -481,7 +550,7 @@ function renderPlayersView(dataset) {
   els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length.toLocaleString("es-ES")} jugadores`;
 
   if (slice.length === 0) {
-    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">No hay jugadores que coincidan con los filtros.</td></tr>';
+    els.tbody.innerHTML = '<tr><td colspan="6" class="status-cell">No hay jugadores que coincidan con los filtros.</td></tr>';
   } else {
     els.tbody.innerHTML = slice
       .map(
@@ -495,6 +564,7 @@ function renderPlayersView(dataset) {
           </div>
         </td>
         <td class="col-country">${renderNationality(p.nationality)}</td>
+        <td class="col-age">${formatAge(p.age)}</td>
         <td class="col-diff">${formatRankDiff(p.ranking_diff)}</td>
         <td class="col-points">
           <span class="points-main">${Number(p.points).toLocaleString("es-ES")}</span>
@@ -512,17 +582,27 @@ function renderPlayersView(dataset) {
 }
 
 function renderCountriesView(dataset) {
+  const metricHeader =
+    state.countrySort === "top100"
+      ? "En el Top 100"
+      : state.countrySort === "ranked"
+        ? "En el ranking"
+        : "Puntos totales";
+
+  const secondaryHeader =
+    state.countrySort === "points" ? "Jugadores" : "Puntos totales";
+
   els.thead.innerHTML = `
     <tr>
       <th class="col-rank">Ranking</th>
       <th>País</th>
-      <th class="col-players-count">Jugadores</th>
+      <th class="col-players-count">${secondaryHeader}</th>
       <th>Líder del país</th>
-      <th class="col-points">Puntos totales</th>
+      <th class="col-points">${metricHeader}</th>
     </tr>
   `;
 
-  const allCountries = buildCountryRanking(dataset.players);
+  const allCountries = buildCountryRanking(dataset.players, state.countrySort);
   const q = normalize(state.search.trim());
   const filtered = q
     ? allCountries.filter((c) => normalize(c.name).includes(q) || normalize(c.code).includes(q))
@@ -534,8 +614,8 @@ function renderCountriesView(dataset) {
   const start = (state.page - 1) * PAGE_SIZE;
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
-  const totalRankedPlayers = filtered.reduce((acc, c) => acc + c.playerCount, 0);
-  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length} países · ${totalRankedPlayers.toLocaleString("es-ES")} jugadores`;
+  const totalRankedPlayers = filtered.reduce((acc, c) => acc + c.rankedCount, 0);
+  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length} países · ${totalRankedPlayers.toLocaleString("es-ES")} jugadores con puntos`;
 
   if (slice.length === 0) {
     els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">No se encontraron países con esa búsqueda.</td></tr>';
@@ -551,6 +631,21 @@ function renderCountriesView(dataset) {
                <span>${escapeHtml(c.bestPlayer.name)}</span>
              </div>`
           : '<span class="diff-flat">—</span>';
+
+        const secondaryCellHtml =
+          state.countrySort === "points"
+            ? `<span class="players-pill">${c.rankedCount.toLocaleString("es-ES")}</span>`
+            : `<span class="players-pill">${c.totalPoints.toLocaleString("es-ES")}</span>`;
+
+        const mainMetricValue =
+          state.countrySort === "top100"
+            ? c.top100Count.toLocaleString("es-ES")
+            : state.countrySort === "ranked"
+              ? c.rankedCount.toLocaleString("es-ES")
+              : c.totalPoints.toLocaleString("es-ES");
+
+        const diffHtml =
+          state.countrySort === "points" && c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : "";
 
         const countryRowHtml = `
       <tr
@@ -573,15 +668,13 @@ function renderCountriesView(dataset) {
             </div>
           </div>
         </td>
-        <td class="col-players-count">
-          <span class="players-pill">${c.playerCount.toLocaleString("es-ES")}</span>
-        </td>
+        <td class="col-players-count">${secondaryCellHtml}</td>
         <td>${leaderHtml}</td>
         <td class="col-points">
           <div class="points-bar-wrap">
-            <span class="points-main">${c.totalPoints.toLocaleString("es-ES")}</span>
-            ${c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : ""}
-            <div class="points-share-row" title="${shareText} del total mundial de puntos">
+            <span class="points-main">${mainMetricValue}</span>
+            ${diffHtml}
+            <div class="points-share-row" title="${shareText} del total">
               <div class="share-track"><div class="share-fill" style="width:${barWidth}%"></div></div>
               <span class="share-pct">${shareText}</span>
             </div>
@@ -627,6 +720,24 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
     const nextView = tab.dataset.view;
     if (nextView === state.view) return;
     switchView(nextView);
+  });
+});
+
+document.querySelectorAll(".criteria-btn[data-country-sort]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const nextSort = btn.dataset.countrySort;
+    if (nextSort === state.countrySort) return;
+
+    document.querySelectorAll(".criteria-btn[data-country-sort]").forEach((b) => {
+      const isActive = b === btn;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-checked", String(isActive));
+    });
+
+    state.countrySort = nextSort;
+    state.page = 1;
+    state.expandedCountries.clear();
+    render();
   });
 });
 
@@ -783,4 +894,3 @@ els.next.addEventListener("click", () => {
 
 syncViewControls();
 loadDataset();
-
