@@ -34,13 +34,8 @@
         placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
         autocomplete="off"
       />
-      <select id="country-filter" aria-label="Filtrar por país">
-        <option value="">Todos los países</option>
-      </select>
-      <select id="side-filter" aria-label="Filtrar por posición">
-        <option value="">Cualquier lado</option>
-        <option value="drive">Drive</option>
-        <option value="reves">Revés</option>
+      <select id="country-filter" aria-label="Filtrar por nacionalidad">
+        <option value="">Todas las nacionalidades</option>
       </select>
     </section>
 
@@ -48,16 +43,15 @@
       <table>
         <thead>
           <tr>
-            <th class="col-rank">#</th>
-            <th class="col-diff">Var.</th>
-            <th>Jugador</th>
-            <th>País</th>
-            <th>Lado</th>
+            <th>Nombre</th>
+            <th>Nacionalidad</th>
+            <th class="col-rank">Ranking</th>
+            <th class="col-diff">Variación</th>
             <th class="col-points">Puntos</th>
           </tr>
         </thead>
         <tbody id="ranking-body">
-          <tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>
+          <tr><td colspan="5" class="status-cell">Cargando ranking...</td></tr>
         </tbody>
       </table>
     </div>
