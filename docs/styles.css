@@ -50,7 +50,7 @@ body {
 
 .container {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 0 1.25rem;
 }
@@ -289,6 +289,93 @@ h1 {
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
+/* Content Layout with Sidebar (Countries View) */
+.content-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.content-layout.has-sidebar {
+  grid-template-columns: 245px minmax(0, 1fr);
+}
+
+.content-main {
+  min-width: 0;
+}
+
+.countries-sidebar {
+  position: sticky;
+  top: 138px;
+}
+
+.sidebar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.sidebar-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 0 0.25rem;
+}
+
+.criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.criteria-btn {
+  width: 100%;
+  text-align: left;
+  background: rgba(148, 163, 184, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.criteria-btn:hover:not(.active) {
+  border-color: var(--border-strong);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.criteria-btn.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.14));
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.14);
+}
+
+.criteria-btn-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.criteria-btn.active .criteria-btn-title {
+  color: var(--accent);
+}
+
+.criteria-btn-desc {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
 /* Searchable Country Picker */
 .country-picker {
   position: relative;
@@ -500,7 +587,7 @@ table {
 }
 
 th, td {
-  padding: 0.9rem 1.15rem;
+  padding: 0.9rem 1.05rem;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
@@ -548,28 +635,37 @@ tbody tr.country-row.is-expanded td:first-child {
 
 /* Columns */
 .col-rank {
-  width: 96px;
+  width: 88px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .col-country {
-  width: 150px;
+  width: 136px;
+}
+
+.col-age {
+  width: 78px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
 .col-diff {
-  width: 115px;
+  width: 108px;
   text-align: center;
 }
 
 .col-players-count {
-  width: 115px;
+  width: 112px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .col-points {
-  width: 175px;
+  width: 170px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -1121,20 +1217,40 @@ tbody tr.country-row.is-expanded td:first-child {
   margin: 0;
 }
 
+@media (max-width: 960px) {
+  .content-layout.has-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .countries-sidebar {
+    position: static;
+  }
+
+  .criteria-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 740px) {
   .toolbar {
     grid-template-columns: 1fr;
   }
 
-  th, td {
-    padding: 0.75rem 0.7rem;
+  .criteria-list {
+    grid-template-columns: 1fr;
   }
 
-  .col-rank { width: 68px; }
-  .col-country { width: 112px; }
-  .col-diff { width: 84px; }
+  th, td {
+    padding: 0.75rem 0.65rem;
+  }
+
+  .col-rank { width: 64px; }
+  .col-country { width: 106px; }
+  .col-age { width: 58px; }
+  .col-diff { width: 80px; }
   .col-players-count { width: 84px; }
-  .col-points { width: 118px; }
+  .col-points { width: 112px; }
 
   .share-track {
     display: none;
@@ -1170,5 +1286,3 @@ tbody tr.country-row.is-expanded td:first-child {
     display: none;
   }
 }
-
-
