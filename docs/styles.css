@@ -83,7 +83,7 @@ h1 {
 
 .controls {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto;
   gap: 0.75rem;
   margin: 1.25rem 0;
 }
@@ -128,10 +128,25 @@ tbody tr:hover {
   background: var(--surface-hover);
 }
 
-.col-rank { width: 64px; font-weight: 700; }
-.col-diff { width: 72px; font-size: 0.85rem; }
-.col-points { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-th.col-points { text-align: right; }
+.col-rank {
+  width: 90px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-diff {
+  width: 100px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.col-points {
+  width: 120px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
 
 .player-cell {
   display: flex;
@@ -151,6 +166,22 @@ th.col-points { text-align: right; }
   justify-content: center;
   font-size: 0.78rem;
   font-weight: 700;
+  flex-shrink: 0;
+}
+
+.country-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.flag-img {
+  width: 24px;
+  height: auto;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: block;
   flex-shrink: 0;
 }
 
@@ -203,3 +234,4 @@ th.col-points { text-align: right; }
 @media (max-width: 680px) {
   .controls { grid-template-columns: 1fr; }
 }
+
