@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -33,10 +33,33 @@
         </div>
       </div>
     </div>
+
+    <div class="container tabs-bar">
+      <nav class="view-tabs" role="tablist" aria-label="Vista del ranking">
+        <button class="view-tab active" role="tab" aria-selected="true" data-view="players">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Jugadores</span>
+        </button>
+        <button class="view-tab" role="tab" aria-selected="false" data-view="countries">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20"></path>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span>Ranking por Países</span>
+          <span class="tab-pill">Nuevo</span>
+        </button>
+      </nav>
+    </div>
   </header>
 
   <main class="container main-content">
-    <section class="toolbar" aria-label="Filtros de búsqueda">
+    <section id="toolbar" class="toolbar" aria-label="Filtros de búsqueda">
       <div class="search-box">
         <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle>
@@ -85,10 +108,14 @@
       </div>
     </section>
 
+    <p id="countries-hint" class="view-hint hidden">
+      Suma total de puntos de todos los jugadores clasificados por país. Haz clic en cualquier país para ver sus jugadores.
+    </p>
+
     <div class="table-card">
       <div class="table-wrap">
         <table>
-          <thead>
+          <thead id="table-head">
             <tr>
               <th class="col-rank">Ranking</th>
               <th>Nombre</th>
@@ -119,6 +146,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
