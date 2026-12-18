@@ -545,7 +545,6 @@ function renderContributorsDrawer(country) {
         <div class="contributor-row" data-player-name="${escapeHtml(normalize(p.name))}">
           <span class="contrib-pos">${idx + 1}</span>
           <div class="contrib-player">
-            <span class="avatar avatar-sm">${escapeHtml(initials(p.name))}</span>
             <div class="contrib-name-wrap">
               <span class="contrib-name">${escapeHtml(p.name)}</span>
               ${globalRankHtml}
@@ -695,7 +694,6 @@ function renderPlayersView(dataset) {
         <td class="col-rank">${formatRankBadge(p.ranking)}</td>
         <td>
           <div class="player-cell">
-            <span class="avatar">${escapeHtml(initials(p.name))}</span>
             <span class="player-name">${escapeHtml(p.name)}</span>
           </div>
         </td>
