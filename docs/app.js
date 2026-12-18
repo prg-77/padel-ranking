@@ -8,6 +8,7 @@ const state = {
   search: "",
   country: "",
   page: 1,
+  totalPages: 1,
   cache: {},
   countriesList: [],
   countryQuery: "",
@@ -19,9 +20,7 @@ const state = {
 const els = {
   meta: document.getElementById("meta-info"),
   toolbar: document.getElementById("toolbar"),
-  countriesHint: document.getElementById("countries-hint"),
-  contentLayout: document.getElementById("content-layout"),
-  countriesSidebar: document.getElementById("countries-sidebar"),
+  criteriaBar: document.getElementById("countries-criteria-bar"),
   thead: document.getElementById("table-head"),
   tbody: document.getElementById("ranking-body"),
   search: document.getElementById("search-input"),
@@ -34,7 +33,9 @@ const els = {
   countryOptions: document.getElementById("country-options"),
   prev: document.getElementById("prev-page"),
   next: document.getElementById("next-page"),
-  pageInfo: document.getElementById("page-info"),
+  pageNumbers: document.getElementById("page-numbers"),
+  pageJumpForm: document.getElementById("page-jump-form"),
+  pageJumpInput: document.getElementById("page-jump-input"),
 };
 
 let regionDisplayNames = null;
@@ -127,6 +128,52 @@ function formatPointsDiff(diff) {
   const cls = diff > 0 ? "is-up" : "is-down";
   const sign = diff > 0 ? "+" : "";
   return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("es-ES")}</span>`;
+}
+
+/* Pagination Renderer */
+function buildPageItems(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+
+  if (left > 2) pages.push("...");
+  for (let p = left; p <= right; p++) pages.push(p);
+  if (right < total - 1) pages.push("...");
+  pages.push(total);
+  return pages;
+}
+
+function renderPagination(totalPages) {
+  state.totalPages = totalPages;
+  els.prev.disabled = state.page <= 1;
+  els.next.disabled = state.page >= totalPages;
+
+  els.pageJumpInput.max = String(totalPages);
+  els.pageJumpInput.value = String(state.page);
+  els.pageJumpForm.classList.toggle("hidden", totalPages <= 1);
+
+  const items = buildPageItems(state.page, totalPages);
+  els.pageNumbers.innerHTML = items
+    .map((item) => {
+      if (item === "...") {
+        return '<span class="page-ellipsis">…</span>';
+      }
+      const active = item === state.page ? "active" : "";
+      return `<button type="button" class="page-num-btn ${active}" data-page="${item}" ${active ? 'aria-current="page"' : ""}>${item}</button>`;
+    })
+    .join("");
+}
+
+function goToPage(target) {
+  const num = Math.max(1, Math.min(state.totalPages, Math.floor(Number(target) || 1)));
+  if (num === state.page) return;
+  state.page = num;
+  state.expandedCountries.clear();
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* Searchable Country Picker (Players view) */
@@ -475,16 +522,12 @@ function syncViewControls() {
     closeCountryDropdown();
     els.countryPicker.classList.add("hidden");
     els.toolbar.classList.add("is-single-col");
-    els.countriesHint.classList.remove("hidden");
-    els.countriesSidebar.classList.remove("hidden");
-    els.contentLayout.classList.add("has-sidebar");
+    els.criteriaBar.classList.remove("hidden");
     els.search.placeholder = "Buscar país (ej. España, Argentina, IT)...";
   } else {
     els.countryPicker.classList.remove("hidden");
     els.toolbar.classList.remove("is-single-col");
-    els.countriesHint.classList.add("hidden");
-    els.countriesSidebar.classList.add("hidden");
-    els.contentLayout.classList.remove("has-sidebar");
+    els.criteriaBar.classList.add("hidden");
     els.search.placeholder = "Buscar jugador (ej. Tapia, Triay, Galán)...";
   }
 }
@@ -576,9 +619,7 @@ function renderPlayersView(dataset) {
       .join("");
   }
 
-  els.prev.disabled = state.page <= 1;
-  els.next.disabled = state.page >= totalPages;
-  els.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+  renderPagination(totalPages);
 }
 
 function renderCountriesView(dataset) {
@@ -688,9 +729,7 @@ function renderCountriesView(dataset) {
       .join("");
   }
 
-  els.prev.disabled = state.page <= 1;
-  els.next.disabled = state.page >= totalPages;
-  els.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+  renderPagination(totalPages);
 }
 
 function toggleCountryExpand(code) {
@@ -723,12 +762,12 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
   });
 });
 
-document.querySelectorAll(".criteria-btn[data-country-sort]").forEach((btn) => {
+document.querySelectorAll(".criteria-pill[data-country-sort]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const nextSort = btn.dataset.countrySort;
     if (nextSort === state.countrySort) return;
 
-    document.querySelectorAll(".criteria-btn[data-country-sort]").forEach((b) => {
+    document.querySelectorAll(".criteria-pill[data-country-sort]").forEach((b) => {
       const isActive = b === btn;
       b.classList.toggle("active", isActive);
       b.setAttribute("aria-checked", String(isActive));
@@ -876,20 +915,18 @@ document.addEventListener("click", (e) => {
   }
 });
 
-els.prev.addEventListener("click", () => {
-  if (state.page > 1) {
-    state.page--;
-    state.expandedCountries.clear();
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+els.prev.addEventListener("click", () => goToPage(state.page - 1));
+els.next.addEventListener("click", () => goToPage(state.page + 1));
+
+els.pageNumbers.addEventListener("click", (e) => {
+  const btn = e.target.closest(".page-num-btn");
+  if (!btn) return;
+  goToPage(btn.dataset.page);
 });
 
-els.next.addEventListener("click", () => {
-  state.page++;
-  state.expandedCountries.clear();
-  render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+els.pageJumpForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  goToPage(els.pageJumpInput.value);
 });
 
 syncViewControls();
