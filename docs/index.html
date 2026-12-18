@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -127,31 +127,10 @@
           />
         </div>
 
-        <button type="button" id="mobile-filters-btn" class="mobile-filters-btn show-sm" aria-haspopup="dialog" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="4" y1="6" x2="20" y2="6"></line>
-            <line x1="7" y1="12" x2="17" y2="12"></line>
-            <line x1="10" y1="18" x2="14" y2="18"></line>
-          </svg>
-          <span>Filtros</span>
-          <span id="mobile-filters-badge" class="filters-count-badge hidden">0</span>
-        </button>
-
-        <div id="filters-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
-
-        <div id="filters-sheet" class="filters-secondary" role="region" aria-label="Filtros avanzados">
-          <div class="sheet-header show-sm">
-            <span class="sheet-handle" aria-hidden="true"></span>
-            <div class="sheet-header-row">
-              <h2>Filtros</h2>
-              <button type="button" id="sheet-close-btn" class="icon-btn" aria-label="Cerrar filtros">&times;</button>
-            </div>
-          </div>
-
+        <div class="filters-secondary">
           <div class="filters-secondary-inner">
             <!-- Country searchable picker (Players view) -->
             <div class="filter-field" id="country-filter-field">
-              <span class="field-label show-sm">Nacionalidad</span>
               <div class="country-picker" id="country-picker">
                 <div class="picker-shell" id="country-shell">
                   <button
@@ -161,7 +140,7 @@
                     aria-haspopup="listbox"
                     aria-expanded="false"
                   >
-                    <span id="country-trigger-label" class="picker-trigger-label">Todas las nacionalidades</span>
+                    <span id="country-trigger-label" class="picker-trigger-label">Todos los países</span>
                     <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                       <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
                     </svg>
@@ -195,7 +174,6 @@
 
             <!-- Age filter picker (Players + Countries views) -->
             <div class="filter-field" id="age-filter-field">
-              <span class="field-label show-sm">Edad</span>
               <div class="age-picker" id="age-picker">
                 <div class="picker-shell" id="age-shell">
                   <button
@@ -246,11 +224,6 @@
                 </div>
               </div>
             </div>
-          </div>
-
-          <div class="sheet-footer show-sm">
-            <button type="button" id="sheet-clear-btn" class="age-action-btn secondary">Limpiar todo</button>
-            <button type="button" id="sheet-apply-btn" class="age-action-btn primary">Ver resultados</button>
           </div>
         </div>
       </div>
@@ -315,6 +288,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
