@@ -9,7 +9,6 @@ const state = {
   country: "",
   ageOp: "<", // "<" | ">"
   ageValue: null, // number | null
-  range: "", // "" | "10" | "50" | "100"
   sortBy: null, // null | "ranking" | "age" | "diff" | "points" | "secondary" | "metric"
   sortDir: null, // null | "asc" | "desc"
   page: 1,
@@ -40,8 +39,6 @@ const els = {
   spot3Sub: document.getElementById("spot-3-sub"),
   search: document.getElementById("search-input"),
   countryFilterField: document.getElementById("country-filter-field"),
-  rangeFilterField: document.getElementById("range-filter-field"),
-  rangeSelect: document.getElementById("range-select"),
   criteriaBar: document.getElementById("countries-criteria-bar"),
   activeChips: document.getElementById("active-chips"),
   mobileFiltersBtn: document.getElementById("mobile-filters-btn"),
@@ -247,11 +244,6 @@ function readStateFromUrl() {
     }
   }
 
-  const range = params.get("range");
-  if (range === "10" || range === "50" || range === "100") {
-    state.range = range;
-  }
-
   const sort = params.get("sort");
   if (sort && sort.includes(":")) {
     const [col, dir] = sort.split(":");
@@ -279,7 +271,6 @@ function syncUrlFromState() {
     params.set("ageOp", state.ageOp === ">" ? "gt" : "lt");
     params.set("age", String(state.ageValue));
   }
-  if (state.view === "players" && state.range) params.set("range", state.range);
   if (state.sortBy && state.sortDir) params.set("sort", `${state.sortBy}:${state.sortDir}`);
   if (state.page > 1) params.set("page", String(state.page));
 
@@ -371,7 +362,6 @@ function updateMobileFilterBadge() {
   let count = 0;
   if (state.view === "players" && state.country) count += 1;
   if (state.ageValue !== null) count += 1;
-  if (state.view === "players" && state.range) count += 1;
 
   els.mobileFiltersBadge.textContent = String(count);
   els.mobileFiltersBadge.classList.toggle("hidden", count === 0);
@@ -399,12 +389,6 @@ function renderActiveChips() {
     chips.push({
       key: "age",
       label: `Edad ${state.ageOp} ${state.ageValue}`,
-    });
-  }
-  if (state.view === "players" && state.range) {
-    chips.push({
-      key: "range",
-      label: `Top ${state.range}`,
     });
   }
 
@@ -437,9 +421,6 @@ function resetAllFilters() {
   state.country = "";
   state.ageValue = null;
   els.ageInput.value = "";
-  state.range = "";
-  els.rangeSelect.value = "";
-  els.rangeSelect.classList.remove("is-active");
   state.page = 1;
   state.expandedCountries.clear();
 
@@ -786,7 +767,7 @@ function renderCountriesSpotlight(filteredCountries, ageFilteredPlayers) {
 }
 
 /* ==========================================================================
-   Country Ranking Aggregation & Contributors Drawer (No Initials)
+   Country Ranking Aggregation & Contributors Drawer
    ========================================================================== */
 function buildCountryRanking(players, sortBy) {
   const map = new Map();
@@ -1067,18 +1048,13 @@ function syncAllControlsFromState() {
     btn.setAttribute("aria-checked", String(active));
   });
 
-  els.rangeSelect.value = state.range;
-  els.rangeSelect.classList.toggle("is-active", Boolean(state.range));
-
   if (state.view === "countries") {
     closeCountryDropdown();
     els.countryFilterField.classList.add("hidden");
-    els.rangeFilterField.classList.add("hidden");
     els.criteriaBar.classList.remove("hidden");
     els.search.placeholder = "Buscar país (ej. España, Argentina, IT)...";
   } else {
     els.countryFilterField.classList.remove("hidden");
-    els.rangeFilterField.classList.remove("hidden");
     els.criteriaBar.classList.add("hidden");
     els.search.placeholder = "Buscar jugador (ej. Tapia, Triay, Galán)...";
   }
@@ -1099,8 +1075,7 @@ function renderEmptyRow(colspan, message) {
   const hasFilters = Boolean(
     state.search.trim() ||
     (state.view === "players" && state.country) ||
-    state.ageValue !== null ||
-    (state.view === "players" && state.range)
+    state.ageValue !== null
   );
 
   els.tbody.innerHTML = `
@@ -1118,7 +1093,7 @@ function renderEmptyRow(colspan, message) {
 function renderPlayersView(dataset) {
   els.thead.innerHTML = `
     <tr>
-      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", "Ranking")}</th>
+      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Ranking</span><span class="show-sm">#</span>')}</th>
       <th class="col-name">Nombre</th>
       <th class="col-country">Nacionalidad</th>
       <th class="col-age" ${ariaSortAttr("age")}>${sortHeaderHtml("age", "Edad")}</th>
@@ -1128,13 +1103,11 @@ function renderPlayersView(dataset) {
   `;
 
   const q = normalize(state.search.trim());
-  const maxRank = state.range ? Number(state.range) : null;
 
   let filtered = dataset.players.filter((p) => {
     if (!matchesAgeFilter(p)) return false;
     if (q && !normalize(p.name).includes(q)) return false;
     if (state.country && (p.nationality || "").trim().toUpperCase() !== state.country) return false;
-    if (maxRank !== null && Number(p.ranking) > maxRank) return false;
     return true;
   });
 
@@ -1204,6 +1177,13 @@ function renderPlayersView(dataset) {
 function renderCountriesView(dataset) {
   const metricHeader =
     state.countrySort === "top100"
+      ? "Top 100"
+      : state.countrySort === "ranked"
+        ? "En ranking"
+        : "Puntos";
+
+  const metricHeaderDesktop =
+    state.countrySort === "top100"
       ? "En el Top 100"
       : state.countrySort === "ranked"
         ? "En el ranking"
@@ -1213,11 +1193,11 @@ function renderCountriesView(dataset) {
 
   els.thead.innerHTML = `
     <tr>
-      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", "Ranking")}</th>
+      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Ranking</span><span class="show-sm">#</span>')}</th>
       <th>País</th>
       <th class="col-players-count" ${ariaSortAttr("secondary")}>${sortHeaderHtml("secondary", secondaryHeader)}</th>
       <th class="col-leader">Líder del país</th>
-      <th class="col-points" ${ariaSortAttr("metric")}>${sortHeaderHtml("metric", metricHeader)}</th>
+      <th class="col-points" ${ariaSortAttr("metric")}>${sortHeaderHtml("metric", `<span class="hide-sm">${metricHeaderDesktop}</span><span class="show-sm">${metricHeader}</span>`)}</th>
     </tr>
   `;
 
@@ -1404,13 +1384,6 @@ els.search.addEventListener("input", (e) => {
   render();
 });
 
-els.rangeSelect.addEventListener("change", (e) => {
-  state.range = e.target.value;
-  els.rangeSelect.classList.toggle("is-active", Boolean(state.range));
-  state.page = 1;
-  render();
-});
-
 /* Active Chips & Empty Reset */
 els.activeChips.addEventListener("click", (e) => {
   if (e.target.id === "chips-clear-all") {
@@ -1429,12 +1402,6 @@ els.activeChips.addEventListener("click", (e) => {
     selectCountry("");
   } else if (chipKey === "age") {
     clearAgeFilter();
-  } else if (chipKey === "range") {
-    state.range = "";
-    els.rangeSelect.value = "";
-    els.rangeSelect.classList.remove("is-active");
-    state.page = 1;
-    render();
   }
 });
 
