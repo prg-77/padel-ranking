@@ -1,4 +1,5 @@
 const PAGE_SIZE = 50;
+const mobileMediaQuery = window.matchMedia("(max-width: 640px)");
 
 const state = {
   view: "players", // "players" | "countries"
@@ -18,7 +19,6 @@ const state = {
   countryQuery: "",
   countryOpen: false,
   ageOpen: false,
-  sheetOpen: false,
   highlightedIndex: 0,
   expandedCountries: new Set(),
 };
@@ -41,13 +41,6 @@ const els = {
   countryFilterField: document.getElementById("country-filter-field"),
   criteriaBar: document.getElementById("countries-criteria-bar"),
   activeChips: document.getElementById("active-chips"),
-  mobileFiltersBtn: document.getElementById("mobile-filters-btn"),
-  mobileFiltersBadge: document.getElementById("mobile-filters-badge"),
-  filtersSheet: document.getElementById("filters-sheet"),
-  filtersBackdrop: document.getElementById("filters-sheet-backdrop"),
-  sheetCloseBtn: document.getElementById("sheet-close-btn"),
-  sheetClearBtn: document.getElementById("sheet-clear-btn"),
-  sheetApplyBtn: document.getElementById("sheet-apply-btn"),
   countryPicker: document.getElementById("country-picker"),
   countryShell: document.getElementById("country-shell"),
   countryTrigger: document.getElementById("country-trigger"),
@@ -84,6 +77,11 @@ try {
 /* ==========================================================================
    Helpers & Formatting
    ========================================================================== */
+function getVisibleColspan(view = state.view) {
+  if (mobileMediaQuery.matches) return 3;
+  return view === "countries" ? 5 : 6;
+}
+
 function getCountryName(code) {
   const upper = String(code || "").trim().toUpperCase();
   if (!upper || upper.length !== 2 || !regionDisplayNames) return upper;
@@ -337,37 +335,6 @@ function compareNullableNumber(aVal, bVal, dir) {
 }
 
 /* ==========================================================================
-   Mobile Bottom Sheet
-   ========================================================================== */
-function openFiltersSheet() {
-  state.sheetOpen = true;
-  els.filtersSheet.classList.add("is-open");
-  els.filtersBackdrop.classList.remove("hidden");
-  els.mobileFiltersBtn.setAttribute("aria-expanded", "true");
-  document.body.classList.add("sheet-open");
-}
-
-function closeFiltersSheet() {
-  if (!state.sheetOpen) return;
-  state.sheetOpen = false;
-  closeCountryDropdown();
-  closeAgeDropdown();
-  els.filtersSheet.classList.remove("is-open");
-  els.filtersBackdrop.classList.add("hidden");
-  els.mobileFiltersBtn.setAttribute("aria-expanded", "false");
-  document.body.classList.remove("sheet-open");
-}
-
-function updateMobileFilterBadge() {
-  let count = 0;
-  if (state.view === "players" && state.country) count += 1;
-  if (state.ageValue !== null) count += 1;
-
-  els.mobileFiltersBadge.textContent = String(count);
-  els.mobileFiltersBadge.classList.toggle("hidden", count === 0);
-}
-
-/* ==========================================================================
    Active Filter Chips
    ========================================================================== */
 function renderActiveChips() {
@@ -391,8 +358,6 @@ function renderActiveChips() {
       label: `Edad ${state.ageOp} ${state.ageValue}`,
     });
   }
-
-  updateMobileFilterBadge();
 
   if (chips.length === 0) {
     els.activeChips.classList.add("hidden");
@@ -544,7 +509,7 @@ function getFilteredCountries() {
 
 function updateCountryTrigger() {
   if (!state.country) {
-    els.countryTriggerLabel.textContent = "Todas las nacionalidades";
+    els.countryTriggerLabel.textContent = "Todos los países";
     els.countryShell.classList.remove("is-active");
     els.countryClear.classList.add("hidden");
     return;
@@ -565,7 +530,7 @@ function renderCountryOptions() {
   const items = [];
 
   if (showAllOption) {
-    items.push({ code: "", name: "Todas las nacionalidades", count: null });
+    items.push({ code: "", name: "Todos los países", count: null });
   }
   for (const m of matches) items.push(m);
 
@@ -925,7 +890,7 @@ function renderContributorsDrawer(country) {
 
   return `
     <tr class="country-detail-row" data-detail-for="${escapeHtml(country.code)}">
-      <td colspan="5">
+      <td colspan="${getVisibleColspan("countries")}">
         <div class="contributors-panel">
           <div class="contributors-header">
             <div class="contributors-title-group">
@@ -1011,7 +976,7 @@ async function loadDataset() {
     } catch {
       clearTimeout(skeletonTimer);
       els.metaInfo.textContent = "Error al cargar los datos";
-      els.tbody.innerHTML = `<tr><td colspan="6" class="status-cell">
+      els.tbody.innerHTML = `<tr><td colspan="${getVisibleColspan()}" class="status-cell">
         No se pudo leer <code>data/ranking_${key}.json</code>.
       </td></tr>`;
       return;
@@ -1071,7 +1036,7 @@ function updateHeading(dataset) {
   els.metaDate.textContent = dataset.updated_at || "—";
 }
 
-function renderEmptyRow(colspan, message) {
+function renderEmptyRow(view, message) {
   const hasFilters = Boolean(
     state.search.trim() ||
     (state.view === "players" && state.country) ||
@@ -1080,7 +1045,7 @@ function renderEmptyRow(colspan, message) {
 
   els.tbody.innerHTML = `
     <tr>
-      <td colspan="${colspan}" class="status-cell">
+      <td colspan="${getVisibleColspan(view)}" class="status-cell">
         <div class="empty-state">
           <span>${escapeHtml(message)}</span>
           ${hasFilters ? '<button type="button" class="empty-reset-btn" data-empty-reset>Restablecer filtros</button>' : ""}
@@ -1134,7 +1099,7 @@ function renderPlayersView(dataset) {
   renderActiveChips();
 
   if (slice.length === 0) {
-    renderEmptyRow(6, "No hay jugadores que coincidan con los filtros seleccionados.");
+    renderEmptyRow("players", "No hay jugadores que coincidan con los filtros seleccionados.");
   } else {
     els.tbody.innerHTML = slice
       .map((p) => {
@@ -1231,7 +1196,7 @@ function renderCountriesView(dataset) {
   renderActiveChips();
 
   if (slice.length === 0) {
-    renderEmptyRow(5, "No se encontraron países con esos filtros.");
+    renderEmptyRow("countries", "No se encontraron países con esos filtros.");
   } else {
     els.tbody.innerHTML = slice
       .map((c) => {
@@ -1454,16 +1419,6 @@ els.tbody.addEventListener("input", (e) => {
   if (emptyEl) emptyEl.classList.toggle("hidden", visibleCount > 0);
 });
 
-/* Mobile Bottom Sheet Events */
-els.mobileFiltersBtn.addEventListener("click", openFiltersSheet);
-els.filtersBackdrop.addEventListener("click", closeFiltersSheet);
-els.sheetCloseBtn.addEventListener("click", closeFiltersSheet);
-els.sheetApplyBtn.addEventListener("click", closeFiltersSheet);
-els.sheetClearBtn.addEventListener("click", () => {
-  resetAllFilters();
-  closeFiltersSheet();
-});
-
 /* Age Filter Events */
 els.ageTrigger.addEventListener("click", () => {
   if (state.ageOpen) closeAgeDropdown();
@@ -1554,7 +1509,7 @@ els.countryOptions.addEventListener("click", (e) => {
   if (li) selectCountry(li.dataset.code || "");
 });
 
-/* Global Outside Click & Escape */
+/* Global Outside Click & Breakpoint Sync */
 document.addEventListener("click", (e) => {
   if (state.countryOpen && !els.countryPicker.contains(e.target)) {
     closeCountryDropdown();
@@ -1564,11 +1519,16 @@ document.addEventListener("click", (e) => {
   }
 });
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && state.sheetOpen) {
-    closeFiltersSheet();
+const handleViewportChange = () => {
+  if (state.cache[`${state.type}_${state.category}`]) {
+    render();
   }
-});
+};
+if (mobileMediaQuery.addEventListener) {
+  mobileMediaQuery.addEventListener("change", handleViewportChange);
+} else if (mobileMediaQuery.addListener) {
+  mobileMediaQuery.addListener(handleViewportChange);
+}
 
 /* Pagination Events */
 els.prev.addEventListener("click", () => goToPage(state.page - 1));
