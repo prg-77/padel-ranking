@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PadelRank · Rankings de Pádel Profesional</title>
+  <title>PadelRankings · Rankings de Pádel Profesional</title>
   <script>
     (function () {
       try {
@@ -20,14 +20,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
   <header class="header">
     <div class="container header-bar">
-      <a href="./" class="brand" aria-label="PadelRank inicio">
+      <a href="./" class="brand" aria-label="PadelRankings inicio">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 28 28" fill="none">
             <rect width="28" height="28" rx="8" fill="currentColor" class="brand-mark-bg" />
@@ -35,7 +35,7 @@
             <path d="M9.6 8.3c2.4 2.1 2.4 9.3 0 11.4M18.4 8.3c-2.4 2.1-2.4 9.3 0 11.4" stroke="var(--brand-ball-seam)" stroke-width="1.6" stroke-linecap="round" />
           </svg>
         </span>
-        <span class="brand-name">PadelRank</span>
+        <span class="brand-name">PadelRankings</span>
       </a>
 
       <nav class="view-tabs" role="tablist" aria-label="Secciones del ranking">
@@ -79,7 +79,7 @@
       <p id="meta-info" class="meta-line">Cargando datos...</p>
     </section>
 
-    <!-- 3 Spotlight Summary Cards (non-sticky) -->
+    <!-- 3 Spotlight Summary Cards -->
     <section id="spotlight-grid" class="spotlight-grid" aria-label="Resumen destacado">
       <article class="spotlight-card">
         <span class="spotlight-label" id="spot-1-label">Líder #1</span>
@@ -110,11 +110,6 @@
             <button type="button" class="seg-btn active" data-category="men">Masculino</button>
             <button type="button" class="seg-btn" data-category="women">Femenino</button>
           </div>
-        </div>
-
-        <div class="density-control hide-sm" role="group" aria-label="Densidad de la tabla">
-          <button type="button" class="density-btn active" data-density="comfortable" aria-pressed="true" title="Filas cómodas">Cómoda</button>
-          <button type="button" class="density-btn" data-density="compact" aria-pressed="false" title="Filas compactas">Compacta</button>
         </div>
       </div>
 
@@ -262,15 +257,6 @@
                 <option value="100">Top 100</option>
               </select>
             </div>
-
-            <!-- Mobile density toggle -->
-            <div class="filter-field show-sm">
-              <span class="field-label">Densidad de filas</span>
-              <div class="density-control full-width" role="group" aria-label="Densidad de la tabla en móvil">
-                <button type="button" class="density-btn active" data-density="comfortable" aria-pressed="true">Cómoda</button>
-                <button type="button" class="density-btn" data-density="compact" aria-pressed="false">Compacta</button>
-              </div>
-            </div>
           </div>
 
           <div class="sheet-footer show-sm">
@@ -340,6 +326,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
