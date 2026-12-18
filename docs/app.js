@@ -7,6 +7,9 @@ const state = {
   category: "men",
   search: "",
   country: "",
+  ageOp: "<", // "<" | ">"
+  ageValue: null, // number | null
+  ageOpen: false,
   page: 1,
   totalPages: 1,
   cache: {},
@@ -24,6 +27,14 @@ const els = {
   thead: document.getElementById("table-head"),
   tbody: document.getElementById("ranking-body"),
   search: document.getElementById("search-input"),
+  agePicker: document.getElementById("age-picker"),
+  ageTrigger: document.getElementById("age-trigger"),
+  ageTriggerLabel: document.getElementById("age-trigger-label"),
+  ageClear: document.getElementById("age-clear"),
+  ageDropdown: document.getElementById("age-dropdown"),
+  ageInput: document.getElementById("age-input"),
+  ageResetBtn: document.getElementById("age-reset-btn"),
+  ageCloseBtn: document.getElementById("age-close-btn"),
   countryPicker: document.getElementById("country-picker"),
   countryTrigger: document.getElementById("country-trigger"),
   countryTriggerLabel: document.getElementById("country-trigger-label"),
@@ -108,6 +119,17 @@ function formatAge(age) {
   return `${n}`;
 }
 
+function matchesAgeFilter(player) {
+  if (state.ageValue === null) return true;
+  const age = Number(player.age);
+  if (!Number.isFinite(age) || age <= 0) return false;
+  return state.ageOp === "<" ? age < state.ageValue : age > state.ageValue;
+}
+
+function getAgeMetaSuffix() {
+  return state.ageValue !== null ? ` · Edad ${state.ageOp} ${state.ageValue}` : "";
+}
+
 function formatRankBadge(rank) {
   const num = Number(rank);
   const podiumClass = num === 1 ? "rank-1" : num === 2 ? "rank-2" : num === 3 ? "rank-3" : "";
@@ -128,6 +150,75 @@ function formatPointsDiff(diff) {
   const cls = diff > 0 ? "is-up" : "is-down";
   const sign = diff > 0 ? "+" : "";
   return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("es-ES")}</span>`;
+}
+
+/* Age Picker UI */
+function updateAgeTrigger() {
+  if (state.ageValue === null) {
+    els.ageTriggerLabel.textContent = "Filtro de edad";
+    els.ageTrigger.classList.remove("is-active");
+    els.ageClear.classList.add("hidden");
+  } else {
+    els.ageTriggerLabel.textContent = `Edad ${state.ageOp} ${state.ageValue}`;
+    els.ageTrigger.classList.add("is-active");
+    els.ageClear.classList.remove("hidden");
+  }
+
+  document.querySelectorAll(".age-op-btn").forEach((btn) => {
+    const active = btn.dataset.ageOp === state.ageOp;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function openAgeDropdown() {
+  closeCountryDropdown();
+  state.ageOpen = true;
+  els.ageInput.value = state.ageValue !== null ? String(state.ageValue) : "";
+  els.ageDropdown.classList.remove("hidden");
+  els.ageTrigger.setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => els.ageInput.focus());
+}
+
+function closeAgeDropdown() {
+  if (!state.ageOpen) return;
+  state.ageOpen = false;
+  els.ageDropdown.classList.add("hidden");
+  els.ageTrigger.setAttribute("aria-expanded", "false");
+}
+
+function applyAgeFilterFromInput() {
+  const raw = els.ageInput.value.trim();
+  if (raw === "") {
+    state.ageValue = null;
+  } else {
+    const parsed = Number(raw);
+    state.ageValue = Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : null;
+  }
+  state.page = 1;
+  state.expandedCountries.clear();
+  updateAgeTrigger();
+
+  const key = `${state.type}_${state.category}`;
+  if (state.cache[key]) {
+    buildCountriesList(state.cache[key].players.filter(matchesAgeFilter));
+  }
+  render();
+}
+
+function clearAgeFilter() {
+  state.ageValue = null;
+  els.ageInput.value = "";
+  state.page = 1;
+  state.expandedCountries.clear();
+  updateAgeTrigger();
+  closeAgeDropdown();
+
+  const key = `${state.type}_${state.category}`;
+  if (state.cache[key]) {
+    buildCountriesList(state.cache[key].players);
+  }
+  render();
 }
 
 /* Pagination Renderer */
@@ -275,6 +366,7 @@ function renderCountryOptions() {
 }
 
 function openCountryDropdown() {
+  closeAgeDropdown();
   state.countryOpen = true;
   state.countryQuery = "";
   state.highlightedIndex = 0;
@@ -560,7 +652,7 @@ async function loadDataset() {
     }
   }
 
-  buildCountriesList(state.cache[key].players);
+  buildCountriesList(state.cache[key].players.filter(matchesAgeFilter));
   render();
 }
 
@@ -579,6 +671,7 @@ function renderPlayersView(dataset) {
 
   const q = normalize(state.search);
   const filtered = dataset.players.filter((p) => {
+    if (!matchesAgeFilter(p)) return false;
     if (q && !normalize(p.name).includes(q)) return false;
     if (state.country && (p.nationality || "").trim().toUpperCase() !== state.country) return false;
     return true;
@@ -590,7 +683,7 @@ function renderPlayersView(dataset) {
   const start = (state.page - 1) * PAGE_SIZE;
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
-  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length.toLocaleString("es-ES")} jugadores`;
+  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length.toLocaleString("es-ES")} jugadores${getAgeMetaSuffix()}`;
 
   if (slice.length === 0) {
     els.tbody.innerHTML = '<tr><td colspan="6" class="status-cell">No hay jugadores que coincidan con los filtros.</td></tr>';
@@ -643,7 +736,8 @@ function renderCountriesView(dataset) {
     </tr>
   `;
 
-  const allCountries = buildCountryRanking(dataset.players, state.countrySort);
+  const ageFilteredPlayers = dataset.players.filter(matchesAgeFilter);
+  const allCountries = buildCountryRanking(ageFilteredPlayers, state.countrySort);
   const q = normalize(state.search.trim());
   const filtered = q
     ? allCountries.filter((c) => normalize(c.name).includes(q) || normalize(c.code).includes(q))
@@ -656,10 +750,10 @@ function renderCountriesView(dataset) {
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
   const totalRankedPlayers = filtered.reduce((acc, c) => acc + c.rankedCount, 0);
-  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length} países · ${totalRankedPlayers.toLocaleString("es-ES")} jugadores con puntos`;
+  els.meta.textContent = `Actualizado: ${dataset.updated_at} · ${filtered.length} países · ${totalRankedPlayers.toLocaleString("es-ES")} jugadores con puntos${getAgeMetaSuffix()}`;
 
   if (slice.length === 0) {
-    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">No se encontraron países con esa búsqueda.</td></tr>';
+    els.tbody.innerHTML = '<tr><td colspan="5" class="status-cell">No se encontraron países con esos filtros.</td></tr>';
   } else {
     els.tbody.innerHTML = slice
       .map((c) => {
@@ -802,6 +896,63 @@ document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
   });
 });
 
+/* Age Filter Events */
+els.ageTrigger.addEventListener("click", (e) => {
+  if (e.target === els.ageClear) return;
+  if (state.ageOpen) {
+    closeAgeDropdown();
+  } else {
+    openAgeDropdown();
+  }
+});
+
+els.ageClear.addEventListener("click", (e) => {
+  e.stopPropagation();
+  clearAgeFilter();
+});
+
+els.ageClear.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    e.stopPropagation();
+    clearAgeFilter();
+  }
+});
+
+document.querySelectorAll(".age-op-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.ageOp = btn.dataset.ageOp;
+    updateAgeTrigger();
+    if (state.ageValue !== null) {
+      applyAgeFilterFromInput();
+    }
+  });
+});
+
+els.ageInput.addEventListener("input", () => {
+  applyAgeFilterFromInput();
+});
+
+els.ageInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    applyAgeFilterFromInput();
+    closeAgeDropdown();
+  } else if (e.key === "Escape") {
+    closeAgeDropdown();
+    els.ageTrigger.focus();
+  }
+});
+
+els.ageResetBtn.addEventListener("click", () => {
+  clearAgeFilter();
+});
+
+els.ageCloseBtn.addEventListener("click", () => {
+  applyAgeFilterFromInput();
+  closeAgeDropdown();
+});
+
 els.search.addEventListener("input", (e) => {
   state.search = e.target.value;
   state.page = 1;
@@ -913,6 +1064,9 @@ document.addEventListener("click", (e) => {
   if (state.countryOpen && !els.countryPicker.contains(e.target)) {
     closeCountryDropdown();
   }
+  if (state.ageOpen && !els.agePicker.contains(e.target)) {
+    closeAgeDropdown();
+  }
 });
 
 els.prev.addEventListener("click", () => goToPage(state.page - 1));
@@ -929,5 +1083,6 @@ els.pageJumpForm.addEventListener("submit", (e) => {
   goToPage(els.pageJumpInput.value);
 });
 
+updateAgeTrigger();
 syncViewControls();
 loadDataset();
