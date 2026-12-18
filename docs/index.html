@@ -3,82 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ranking FIP de Pádel</title>
+  <title>PadelRank · Rankings de Pádel Profesional</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("padelrank-theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
   <header class="header">
-    <div class="container header-inner">
-      <div class="brand">
-        <div class="brand-badge" aria-hidden="true">FIP</div>
-        <div>
-          <h1>Ranking de Pádel</h1>
-          <p id="meta-info" class="meta">Cargando datos...</p>
-        </div>
-      </div>
+    <div class="container header-bar">
+      <a href="./" class="brand" aria-label="PadelRank inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="8" fill="currentColor" class="brand-mark-bg" />
+            <circle cx="14" cy="14" r="7.5" fill="var(--brand-ball)" />
+            <path d="M9.6 8.3c2.4 2.1 2.4 9.3 0 11.4M18.4 8.3c-2.4 2.1-2.4 9.3 0 11.4" stroke="var(--brand-ball-seam)" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-name">PadelRank</span>
+      </a>
 
-      <div class="switchers">
-        <div class="segmented" role="group" aria-label="Tipo de ranking">
-          <button class="seg-btn active" data-type="official">FIP Oficial</button>
-          <button class="seg-btn" data-type="race">FIP Race</button>
-        </div>
-
-        <div class="switcher-col">
-          <div class="segmented" role="group" aria-label="Categoría">
-            <button class="seg-btn active" data-category="men">Masculino</button>
-            <button class="seg-btn" data-category="women">Femenino</button>
-          </div>
-
-          <div class="age-picker" id="age-picker">
-            <button
-              type="button"
-              id="age-trigger"
-              class="age-trigger"
-              aria-haspopup="dialog"
-              aria-expanded="false"
-            >
-              <span id="age-trigger-label" class="age-trigger-label">Filtro de edad</span>
-              <span class="age-trigger-actions">
-                <span id="age-clear" class="age-clear hidden" title="Quitar filtro de edad" role="button" tabindex="0" aria-label="Quitar filtro de edad">&times;</span>
-                <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-                </svg>
-              </span>
-            </button>
-
-            <div id="age-dropdown" class="age-dropdown hidden" role="dialog" aria-label="Filtrar por edad">
-              <div class="age-controls-row">
-                <div class="age-op-group" role="group" aria-label="Comparador de edad">
-                  <button type="button" class="age-op-btn active" data-age-op="<" aria-pressed="true">&lt;</button>
-                  <button type="button" class="age-op-btn" data-age-op=">" aria-pressed="false">&gt;</button>
-                </div>
-                <input
-                  id="age-input"
-                  type="number"
-                  min="10"
-                  max="90"
-                  placeholder="Edad (ej. 23)"
-                  aria-label="Edad"
-                />
-              </div>
-              <div class="age-actions-row">
-                <button type="button" id="age-reset-btn" class="age-action-btn secondary">Limpiar</button>
-                <button type="button" id="age-close-btn" class="age-action-btn primary">Aplicar</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="container tabs-bar">
-      <nav class="view-tabs" role="tablist" aria-label="Vista del ranking">
-        <button class="view-tab active" role="tab" aria-selected="true" data-view="players">
+      <nav class="view-tabs" role="tablist" aria-label="Secciones del ranking">
+        <button type="button" class="view-tab active" role="tab" aria-selected="true" data-view="players">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
@@ -87,90 +48,265 @@
           </svg>
           <span>Jugadores</span>
         </button>
-        <button class="view-tab" role="tab" aria-selected="false" data-view="countries">
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="countries">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
             <path d="M2 12h20"></path>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
-          <span>Ranking por Países</span>
-          <span class="tab-pill">Nuevo</span>
+          <span><span class="hide-sm">Ranking por </span>Países</span>
         </button>
       </nav>
+
+      <div class="header-actions">
+        <span id="meta-date" class="meta-chip" title="Fecha de la última actualización">—</span>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Cambiar tema de color" title="Cambiar modo claro/oscuro">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <section id="toolbar" class="toolbar" aria-label="Filtros de búsqueda">
-      <div class="search-box">
-        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="m20 20-3.5-3.5"></path>
-        </svg>
-        <input
-          id="search-input"
-          type="search"
-          placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
-          autocomplete="off"
-        />
-      </div>
+    <section class="page-intro">
+      <h1 id="page-heading">Ranking Oficial FIP · Masculino</h1>
+      <p id="meta-info" class="meta-line">Cargando datos...</p>
+    </section>
 
-      <div class="country-picker" id="country-picker">
-        <button
-          type="button"
-          id="country-trigger"
-          class="country-trigger"
-          aria-haspopup="listbox"
-          aria-expanded="false"
-        >
-          <span id="country-trigger-label" class="country-trigger-label">Todas las nacionalidades</span>
-          <span class="country-trigger-actions">
-            <span id="country-clear" class="country-clear hidden" title="Limpiar país" role="button" tabindex="0" aria-label="Limpiar filtro de país">&times;</span>
-            <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-            </svg>
-          </span>
-        </button>
+    <!-- 3 Spotlight Summary Cards (non-sticky) -->
+    <section id="spotlight-grid" class="spotlight-grid" aria-label="Resumen destacado">
+      <article class="spotlight-card">
+        <span class="spotlight-label" id="spot-1-label">Líder #1</span>
+        <div class="spotlight-value" id="spot-1-value">—</div>
+        <div class="spotlight-sub" id="spot-1-sub">Cargando...</div>
+      </article>
+      <article class="spotlight-card">
+        <span class="spotlight-label" id="spot-2-label">Destacado</span>
+        <div class="spotlight-value" id="spot-2-value">—</div>
+        <div class="spotlight-sub" id="spot-2-sub">Cargando...</div>
+      </article>
+      <article class="spotlight-card">
+        <span class="spotlight-label" id="spot-3-label">Muestra actual</span>
+        <div class="spotlight-value" id="spot-3-value">—</div>
+        <div class="spotlight-sub" id="spot-3-sub">Cargando...</div>
+      </article>
+    </section>
 
-        <div id="country-dropdown" class="country-dropdown hidden" role="dialog" aria-label="Seleccionar país">
-          <div class="country-search-wrap">
-            <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <path d="m20 20-3.5-3.5"></path>
-            </svg>
-            <input
-              id="country-search"
-              type="text"
-              placeholder="Escribe un país (ej. España, AR)..."
-              autocomplete="off"
-            />
+    <!-- Unified Filter Module -->
+    <section class="filters-module" aria-label="Controles y filtros">
+      <div class="filters-row-top">
+        <div class="switchers-group">
+          <div class="segmented" role="group" aria-label="Tipo de ranking">
+            <button type="button" class="seg-btn active" data-type="official">FIP Oficial</button>
+            <button type="button" class="seg-btn" data-type="race">FIP Race</button>
           </div>
-          <ul id="country-options" class="country-options" role="listbox"></ul>
+          <div class="segmented" role="group" aria-label="Categoría">
+            <button type="button" class="seg-btn active" data-category="men">Masculino</button>
+            <button type="button" class="seg-btn" data-category="women">Femenino</button>
+          </div>
+        </div>
+
+        <div class="density-control hide-sm" role="group" aria-label="Densidad de la tabla">
+          <button type="button" class="density-btn active" data-density="comfortable" aria-pressed="true" title="Filas cómodas">Cómoda</button>
+          <button type="button" class="density-btn" data-density="compact" aria-pressed="false" title="Filas compactas">Compacta</button>
         </div>
       </div>
-    </section>
 
-    <section id="countries-criteria-bar" class="criteria-bar hidden" aria-label="Criterio de ordenación por países">
-      <div class="criteria-pills" role="radiogroup" aria-label="Ordenar países por">
-        <button type="button" class="criteria-pill active" data-country-sort="points" role="radio" aria-checked="true">
-          Puntos totales
+      <div class="filters-row-bottom">
+        <div class="search-box">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
+            autocomplete="off"
+          />
+        </div>
+
+        <button type="button" id="mobile-filters-btn" class="mobile-filters-btn show-sm" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+            <line x1="10" y1="18" x2="14" y2="18"></line>
+          </svg>
+          <span>Filtros</span>
+          <span id="mobile-filters-badge" class="filters-count-badge hidden">0</span>
         </button>
-        <button type="button" class="criteria-pill" data-country-sort="top100" role="radio" aria-checked="false">
-          Jugadores en el Top 100
-        </button>
-        <button type="button" class="criteria-pill" data-country-sort="ranked" role="radio" aria-checked="false">
-          Jugadores en el ranking
-        </button>
+
+        <div id="filters-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
+
+        <div id="filters-sheet" class="filters-secondary" role="region" aria-label="Filtros avanzados">
+          <div class="sheet-header show-sm">
+            <span class="sheet-handle" aria-hidden="true"></span>
+            <div class="sheet-header-row">
+              <h2>Filtros</h2>
+              <button type="button" id="sheet-close-btn" class="icon-btn" aria-label="Cerrar filtros">&times;</button>
+            </div>
+          </div>
+
+          <div class="filters-secondary-inner">
+            <!-- Country searchable picker (Players view) -->
+            <div class="filter-field" id="country-filter-field">
+              <span class="field-label show-sm">Nacionalidad</span>
+              <div class="country-picker" id="country-picker">
+                <div class="picker-shell" id="country-shell">
+                  <button
+                    type="button"
+                    id="country-trigger"
+                    class="picker-trigger"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                  >
+                    <span id="country-trigger-label" class="picker-trigger-label">Todas las nacionalidades</span>
+                    <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    id="country-clear"
+                    class="picker-clear hidden"
+                    title="Limpiar país"
+                    aria-label="Limpiar filtro de país"
+                  >&times;</button>
+                </div>
+
+                <div id="country-dropdown" class="picker-dropdown hidden" role="dialog" aria-label="Seleccionar país">
+                  <div class="picker-search-wrap">
+                    <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <path d="m20 20-3.5-3.5"></path>
+                    </svg>
+                    <input
+                      id="country-search"
+                      type="text"
+                      placeholder="Escribe un país (ej. España, AR)..."
+                      autocomplete="off"
+                    />
+                  </div>
+                  <ul id="country-options" class="country-options" role="listbox"></ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Age filter picker (Players + Countries views) -->
+            <div class="filter-field" id="age-filter-field">
+              <span class="field-label show-sm">Edad</span>
+              <div class="age-picker" id="age-picker">
+                <div class="picker-shell" id="age-shell">
+                  <button
+                    type="button"
+                    id="age-trigger"
+                    class="picker-trigger"
+                    aria-haspopup="dialog"
+                    aria-expanded="false"
+                  >
+                    <span id="age-trigger-label" class="picker-trigger-label">Edad</span>
+                    <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    id="age-clear"
+                    class="picker-clear hidden"
+                    title="Quitar filtro de edad"
+                    aria-label="Quitar filtro de edad"
+                  >&times;</button>
+                </div>
+
+                <div id="age-dropdown" class="picker-dropdown age-dropdown hidden" role="dialog" aria-label="Filtrar por edad">
+                  <div class="age-presets" aria-label="Atajos de edad">
+                    <button type="button" class="age-preset-btn" data-preset-op="<" data-preset-val="21">Sub-21</button>
+                    <button type="button" class="age-preset-btn" data-preset-op="<" data-preset-val="23">Sub-23</button>
+                    <button type="button" class="age-preset-btn" data-preset-op=">" data-preset-val="30">&gt; 30</button>
+                  </div>
+                  <div class="age-controls-row">
+                    <div class="age-op-group" role="group" aria-label="Comparador de edad">
+                      <button type="button" class="age-op-btn active" data-age-op="<" aria-pressed="true">&lt;</button>
+                      <button type="button" class="age-op-btn" data-age-op=">" aria-pressed="false">&gt;</button>
+                    </div>
+                    <input
+                      id="age-input"
+                      type="number"
+                      min="10"
+                      max="90"
+                      placeholder="Ej. 23"
+                      aria-label="Edad"
+                    />
+                  </div>
+                  <div class="age-actions-row">
+                    <button type="button" id="age-reset-btn" class="age-action-btn secondary">Limpiar</button>
+                    <button type="button" id="age-close-btn" class="age-action-btn primary">Aplicar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rank range filter (Players view) -->
+            <div class="filter-field" id="range-filter-field">
+              <label for="range-select" class="field-label show-sm">Tramo de ranking</label>
+              <select id="range-select" class="select-control" aria-label="Filtrar por tramo de ranking">
+                <option value="">Todos los puestos</option>
+                <option value="10">Top 10</option>
+                <option value="50">Top 50</option>
+                <option value="100">Top 100</option>
+              </select>
+            </div>
+
+            <!-- Mobile density toggle -->
+            <div class="filter-field show-sm">
+              <span class="field-label">Densidad de filas</span>
+              <div class="density-control full-width" role="group" aria-label="Densidad de la tabla en móvil">
+                <button type="button" class="density-btn active" data-density="comfortable" aria-pressed="true">Cómoda</button>
+                <button type="button" class="density-btn" data-density="compact" aria-pressed="false">Compacta</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet-footer show-sm">
+            <button type="button" id="sheet-clear-btn" class="age-action-btn secondary">Limpiar todo</button>
+            <button type="button" id="sheet-apply-btn" class="age-action-btn primary">Ver resultados</button>
+          </div>
+        </div>
       </div>
+
+      <!-- Countries Criteria Bar (horizontal above table) -->
+      <div id="countries-criteria-bar" class="criteria-bar hidden" aria-label="Criterio de ordenación por países">
+        <div class="criteria-pills" role="radiogroup" aria-label="Ordenar países por">
+          <button type="button" class="criteria-pill active" data-country-sort="points" role="radio" aria-checked="true">
+            Puntos totales
+          </button>
+          <button type="button" class="criteria-pill" data-country-sort="top100" role="radio" aria-checked="false">
+            Jugadores en el Top 100
+          </button>
+          <button type="button" class="criteria-pill" data-country-sort="ranked" role="radio" aria-checked="false">
+            Jugadores en el ranking
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Filter Chips -->
+      <div id="active-chips" class="active-chips hidden" aria-label="Filtros activos"></div>
     </section>
 
-    <div class="table-card">
+    <!-- Main Data Table -->
+    <div class="table-card" id="table-card">
       <div class="table-wrap">
-        <table>
+        <table id="ranking-table">
           <thead id="table-head">
             <tr>
               <th class="col-rank">Ranking</th>
-              <th>Nombre</th>
+              <th class="col-name">Nombre</th>
               <th class="col-country">Nacionalidad</th>
               <th class="col-age">Edad</th>
               <th class="col-diff">Variación</th>
@@ -184,10 +320,11 @@
       </div>
     </div>
 
+    <!-- Pagination -->
     <nav class="pagination" aria-label="Paginación">
-      <button id="prev-page" class="page-btn" disabled>&larr; Anterior</button>
+      <button type="button" id="prev-page" class="page-btn" disabled>&larr; Anterior</button>
       <div id="page-numbers" class="page-numbers"></div>
-      <button id="next-page" class="page-btn" disabled>Siguiente &rarr;</button>
+      <button type="button" id="next-page" class="page-btn" disabled>Siguiente &rarr;</button>
       <form id="page-jump-form" class="page-jump" aria-label="Ir a página">
         <label for="page-jump-input">Ir a</label>
         <input id="page-jump-input" type="number" min="1" value="1" aria-label="Número de página" />
@@ -203,6 +340,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
