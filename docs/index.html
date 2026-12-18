@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -27,9 +27,51 @@
           <button class="seg-btn active" data-type="official">FIP Oficial</button>
           <button class="seg-btn" data-type="race">FIP Race</button>
         </div>
-        <div class="segmented" role="group" aria-label="Categoría">
-          <button class="seg-btn active" data-category="men">Masculino</button>
-          <button class="seg-btn" data-category="women">Femenino</button>
+
+        <div class="switcher-col">
+          <div class="segmented" role="group" aria-label="Categoría">
+            <button class="seg-btn active" data-category="men">Masculino</button>
+            <button class="seg-btn" data-category="women">Femenino</button>
+          </div>
+
+          <div class="age-picker" id="age-picker">
+            <button
+              type="button"
+              id="age-trigger"
+              class="age-trigger"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+            >
+              <span id="age-trigger-label" class="age-trigger-label">Filtro de edad</span>
+              <span class="age-trigger-actions">
+                <span id="age-clear" class="age-clear hidden" title="Quitar filtro de edad" role="button" tabindex="0" aria-label="Quitar filtro de edad">&times;</span>
+                <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                </svg>
+              </span>
+            </button>
+
+            <div id="age-dropdown" class="age-dropdown hidden" role="dialog" aria-label="Filtrar por edad">
+              <div class="age-controls-row">
+                <div class="age-op-group" role="group" aria-label="Comparador de edad">
+                  <button type="button" class="age-op-btn active" data-age-op="<" aria-pressed="true">&lt;</button>
+                  <button type="button" class="age-op-btn" data-age-op=">" aria-pressed="false">&gt;</button>
+                </div>
+                <input
+                  id="age-input"
+                  type="number"
+                  min="10"
+                  max="90"
+                  placeholder="Edad (ej. 23)"
+                  aria-label="Edad"
+                />
+              </div>
+              <div class="age-actions-row">
+                <button type="button" id="age-reset-btn" class="age-action-btn secondary">Limpiar</button>
+                <button type="button" id="age-close-btn" class="age-action-btn primary">Aplicar</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -161,6 +203,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
