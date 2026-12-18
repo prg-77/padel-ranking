@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 import requests
 
-API_URL = "https://padelapi.org/api/rankings"
+API_RANKINGS_URL = "https://padelapi.org/api/rankings"
+API_PLAYERS_URL = "https://padelapi.org/api/players"
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "padel.db"
 OUT_DIR = BASE_DIR / "docs" / "data"
@@ -47,7 +48,7 @@ def load_api_token() -> str:
     sys.exit(1)
 
 
-def throttled_get(token: str, params: dict) -> dict:
+def throttled_get(url: str, token: str, params: dict) -> dict:
     global _last_request_ts
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
@@ -57,7 +58,7 @@ def throttled_get(token: str, params: dict) -> dict:
             time.sleep(MIN_INTERVAL_SEC - elapsed)
 
         _last_request_ts = time.monotonic()
-        resp = requests.get(API_URL, headers=headers, params=params, timeout=25)
+        resp = requests.get(url, headers=headers, params=params, timeout=25)
 
         if resp.status_code == 429:
             wait = int(resp.headers.get("Retry-After", "60"))
@@ -101,7 +102,6 @@ def init_db(conn: sqlite3.Connection) -> None:
         ON ranking_snapshots (category, ranking_type, snapshot_date);
     """)
 
-    # Migración automática segura para bases de datos existentes
     existing_cols = {
         row[1] for row in conn.execute("PRAGMA table_info(players)").fetchall()
     }
@@ -114,37 +114,52 @@ def init_db(conn: sqlite3.Connection) -> None:
 def parse_age(raw_age, raw_birthdate) -> int | None:
     if raw_age is not None and str(raw_age).strip() != "":
         try:
-            return int(float(raw_age))
+            val = int(float(raw_age))
+            if 10 <= val <= 90:
+                return val
         except (ValueError, TypeError):
             pass
 
     if raw_birthdate:
-        try:
-            bdate = datetime.date.fromisoformat(str(raw_birthdate)[:10])
-            today = datetime.date.today()
-            return today.year - bdate.year - ((today.month, today.day) < (bdate.month, bdate.day))
-        except ValueError:
-            pass
+        text = str(raw_birthdate).strip()[:10]
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+            try:
+                bdate = datetime.datetime.strptime(text, fmt).date()
+                today = datetime.date.today()
+                val = today.year - bdate.year - ((today.month, today.day) < (bdate.month, bdate.day))
+                if 10 <= val <= 90:
+                    return val
+            except ValueError:
+                continue
 
     return None
 
 
-def fetch_ranking(
-    token: str,
-    ranking_type: str,
-    category: str,
-    max_pages: int | None = None,
-) -> list[dict]:
+def extract_age_fields(record: dict) -> tuple[int | None, str | None]:
+    nested = record.get("player") if isinstance(record.get("player"), dict) else {}
+    birthdate = (
+        record.get("birthdate")
+        or record.get("birth_date")
+        or record.get("date_of_birth")
+        or record.get("dob")
+        or nested.get("birthdate")
+        or nested.get("birth_date")
+        or nested.get("date_of_birth")
+        or nested.get("dob")
+        or None
+    )
+    raw_age = record.get("age") if record.get("age") is not None else nested.get("age")
+    age = parse_age(raw_age, birthdate)
+    return age, (str(birthdate)[:10] if birthdate else None)
+
+
+def fetch_paginated(url: str, token: str, base_params: dict, label: str, max_pages: int | None = None) -> list[dict]:
     items: list[dict] = []
     page = 1
 
     while True:
-        payload = throttled_get(token, {
-            "type": ranking_type,
-            "category": category,
-            "per_page": 50,
-            "page": page,
-        })
+        params = {**base_params, "per_page": 50, "page": page}
+        payload = throttled_get(url, token, params)
         batch = payload.get("data", [])
         items.extend(batch)
 
@@ -153,10 +168,10 @@ def fetch_ranking(
         last_page = meta.get("last_page")
 
         if last_page is not None:
-            print(f"  {ranking_type}/{category}: página {page}/{last_page} ({len(batch)} jugadores)")
+            print(f"  {label}: página {page}/{last_page} ({len(batch)} registros)")
             done = page >= int(last_page)
         else:
-            print(f"  {ranking_type}/{category}: página {page} ({len(batch)} jugadores)")
+            print(f"  {label}: página {page} ({len(batch)} registros)")
             done = (not links.get("next")) or (len(batch) < 50)
 
         if done or (max_pages is not None and page >= max_pages):
@@ -171,8 +186,10 @@ def save_snapshot(
     rows: list[dict],
     ranking_type: str,
     category: str,
-) -> None:
+) -> int:
     fallback_date = datetime.date.today().isoformat()
+    ages_found = 0
+
     with conn:
         for r in rows:
             if r.get("id") is None or r.get("ranking") is None:
@@ -181,8 +198,9 @@ def save_snapshot(
             snapshot_date = r.get("date") or fallback_date
             raw_points = r.get("points")
             points = int(round(float(raw_points))) if isinstance(raw_points, (int, float)) else 0
-            birthdate = r.get("birthdate") or None
-            age = parse_age(r.get("age"), birthdate)
+            age, birthdate = extract_age_fields(r)
+            if age is not None:
+                ages_found += 1
 
             conn.execute("""
                 INSERT INTO players (id, name, short_name, category, nationality, side, age, birthdate)
@@ -217,6 +235,40 @@ def save_snapshot(
                 int(r["ranking"]),
                 points,
             ))
+
+    return ages_found
+
+
+def enrich_ages_from_players_endpoint(conn: sqlite3.Connection, token: str, max_pages: int | None = None) -> None:
+    missing = conn.execute("SELECT COUNT(*) FROM players WHERE age IS NULL").fetchone()[0]
+    if missing == 0:
+        return
+
+    print(f"Faltan edades en {missing} jugadores. Consultando /api/players para completarlas...")
+    try:
+        rows = fetch_paginated(API_PLAYERS_URL, token, {}, "players", max_pages=max_pages)
+    except requests.RequestException as exc:
+        print(f"  Aviso: no se pudo consultar /api/players ({exc}). Se continúa sin enriquecer.")
+        return
+
+    updated = 0
+    with conn:
+        for r in rows:
+            if r.get("id") is None:
+                continue
+            age, birthdate = extract_age_fields(r)
+            if age is None and birthdate is None:
+                continue
+            cur = conn.execute("""
+                UPDATE players
+                SET age = COALESCE(?, age),
+                    birthdate = COALESCE(?, birthdate)
+                WHERE id = ?
+            """, (age, birthdate, int(r["id"])))
+            if cur.rowcount > 0:
+                updated += 1
+
+    print(f"-> Edades completadas desde /api/players: {updated} jugadores actualizados.")
 
 
 def export_latest_json(
@@ -283,7 +335,7 @@ def export_latest_json(
                 "side": r[6],
                 "ranking_diff": r[7],
                 "points_diff": r[8],
-                "age": r[9],
+                "age": r[9] if r[9] is not None else parse_age(None, r[10]),
                 "birthdate": r[10],
             }
             for r in rows
@@ -311,11 +363,26 @@ def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     init_db(conn)
 
+    total_ages_from_rankings = 0
     for ranking_type in RANKING_TYPES:
         for category in CATEGORIES:
             print(f"Sincronizando {ranking_type} / {category}...")
-            rows = fetch_ranking(token, ranking_type, category, max_pages=max_pages)
-            save_snapshot(conn, rows, ranking_type, category)
+            rows = fetch_paginated(
+                API_RANKINGS_URL,
+                token,
+                {"type": ranking_type, "category": category},
+                f"{ranking_type}/{category}",
+                max_pages=max_pages,
+            )
+            if rows and total_ages_from_rankings == 0:
+                print(f"  Campos devueltos por /api/rankings: {sorted(rows[0].keys())}")
+            total_ages_from_rankings += save_snapshot(conn, rows, ranking_type, category)
+
+    if total_ages_from_rankings == 0:
+        enrich_ages_from_players_endpoint(conn, token, max_pages=max_pages)
+
+    for ranking_type in RANKING_TYPES:
+        for category in CATEGORIES:
             export_latest_json(conn, ranking_type, category)
 
     conn.close()
