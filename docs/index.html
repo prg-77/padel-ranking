@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -91,7 +91,7 @@
         <div class="spotlight-value" id="spot-2-value">—</div>
         <div class="spotlight-sub" id="spot-2-sub">Cargando...</div>
       </article>
-      <article class="spotlight-card">
+      <article class="spotlight-card spotlight-card-wide">
         <span class="spotlight-label" id="spot-3-label">Muestra actual</span>
         <div class="spotlight-value" id="spot-3-value">—</div>
         <div class="spotlight-sub" id="spot-3-sub">Cargando...</div>
@@ -246,17 +246,6 @@
                 </div>
               </div>
             </div>
-
-            <!-- Rank range filter (Players view) -->
-            <div class="filter-field" id="range-filter-field">
-              <label for="range-select" class="field-label show-sm">Tramo de ranking</label>
-              <select id="range-select" class="select-control" aria-label="Filtrar por tramo de ranking">
-                <option value="">Todos los puestos</option>
-                <option value="10">Top 10</option>
-                <option value="50">Top 50</option>
-                <option value="100">Top 100</option>
-              </select>
-            </div>
           </div>
 
           <div class="sheet-footer show-sm">
@@ -291,7 +280,7 @@
         <table id="ranking-table">
           <thead id="table-head">
             <tr>
-              <th class="col-rank">Ranking</th>
+              <th class="col-rank"><span class="hide-sm">Ranking</span><span class="show-sm">#</span></th>
               <th class="col-name">Nombre</th>
               <th class="col-country">Nacionalidad</th>
               <th class="col-age">Edad</th>
@@ -326,6 +315,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
