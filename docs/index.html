@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -108,59 +108,49 @@
       </div>
     </section>
 
-    <p id="countries-hint" class="view-hint hidden">
-      Ordena los países por el criterio que elijas en la barra lateral. Haz clic en cualquier país para desplegar sus contribuidores.
-    </p>
+    <section id="countries-criteria-bar" class="criteria-bar hidden" aria-label="Criterio de ordenación por países">
+      <div class="criteria-pills" role="radiogroup" aria-label="Ordenar países por">
+        <button type="button" class="criteria-pill active" data-country-sort="points" role="radio" aria-checked="true">
+          Puntos totales
+        </button>
+        <button type="button" class="criteria-pill" data-country-sort="top100" role="radio" aria-checked="false">
+          Jugadores en el Top 100
+        </button>
+        <button type="button" class="criteria-pill" data-country-sort="ranked" role="radio" aria-checked="false">
+          Jugadores en el ranking
+        </button>
+      </div>
+    </section>
 
-    <div id="content-layout" class="content-layout">
-      <aside id="countries-sidebar" class="countries-sidebar hidden" aria-label="Criterio de ordenación por países">
-        <div class="sidebar-card">
-          <h2 class="sidebar-title">Ordenar países por</h2>
-          <div class="criteria-list" role="radiogroup" aria-label="Criterio de clasificación de países">
-            <button type="button" class="criteria-btn active" data-country-sort="points" role="radio" aria-checked="true">
-              <span class="criteria-btn-title">Puntos totales</span>
-              <span class="criteria-btn-desc">Suma de puntos de todos los jugadores</span>
-            </button>
-            <button type="button" class="criteria-btn" data-country-sort="top100" role="radio" aria-checked="false">
-              <span class="criteria-btn-title">Jugadores en el Top 100</span>
-              <span class="criteria-btn-desc">Número de jugadores entre #1 y #100</span>
-            </button>
-            <button type="button" class="criteria-btn" data-country-sort="ranked" role="radio" aria-checked="false">
-              <span class="criteria-btn-title">Jugadores en el ranking</span>
-              <span class="criteria-btn-desc">Jugadores con al menos 1 punto</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <div class="content-main">
-        <div class="table-card">
-          <div class="table-wrap">
-            <table>
-              <thead id="table-head">
-                <tr>
-                  <th class="col-rank">Ranking</th>
-                  <th>Nombre</th>
-                  <th class="col-country">Nacionalidad</th>
-                  <th class="col-age">Edad</th>
-                  <th class="col-diff">Variación</th>
-                  <th class="col-points">Puntos</th>
-                </tr>
-              </thead>
-              <tbody id="ranking-body">
-                <tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <nav class="pagination" aria-label="Paginación">
-          <button id="prev-page" class="page-btn" disabled>&larr; Anterior</button>
-          <span id="page-info" class="page-info">Página 1</span>
-          <button id="next-page" class="page-btn" disabled>Siguiente &rarr;</button>
-        </nav>
+    <div class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead id="table-head">
+            <tr>
+              <th class="col-rank">Ranking</th>
+              <th>Nombre</th>
+              <th class="col-country">Nacionalidad</th>
+              <th class="col-age">Edad</th>
+              <th class="col-diff">Variación</th>
+              <th class="col-points">Puntos</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body">
+            <tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
+
+    <nav class="pagination" aria-label="Paginación">
+      <button id="prev-page" class="page-btn" disabled>&larr; Anterior</button>
+      <div id="page-numbers" class="page-numbers"></div>
+      <button id="next-page" class="page-btn" disabled>Siguiente &rarr;</button>
+      <form id="page-jump-form" class="page-jump" aria-label="Ir a página">
+        <label for="page-jump-input">Ir a</label>
+        <input id="page-jump-input" type="number" min="1" value="1" aria-label="Número de página" />
+      </form>
+    </nav>
   </main>
 
   <footer class="footer">
@@ -171,6 +161,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
