@@ -12,7 +12,6 @@ const state = {
   range: "", // "" | "10" | "50" | "100"
   sortBy: null, // null | "ranking" | "age" | "diff" | "points" | "secondary" | "metric"
   sortDir: null, // null | "asc" | "desc"
-  density: "comfortable", // "comfortable" | "compact"
   page: 1,
   totalPages: 1,
   cache: {},
@@ -192,7 +191,7 @@ function computeAverageAge(players) {
 }
 
 /* ==========================================================================
-   Theme & Density Persistence
+   Theme Persistence
    ========================================================================== */
 function setTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
@@ -205,30 +204,6 @@ function setTheme(theme) {
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
   setTheme(current === "light" ? "dark" : "light");
-}
-
-function applyDensity(density) {
-  state.density = density === "compact" ? "compact" : "comfortable";
-  document.body.classList.toggle("density-compact", state.density === "compact");
-  document.querySelectorAll(".density-btn").forEach((btn) => {
-    const active = btn.dataset.density === state.density;
-    btn.classList.toggle("active", active);
-    btn.setAttribute("aria-pressed", String(active));
-  });
-  try {
-    localStorage.setItem("padelrank-density", state.density);
-  } catch { /* ignore */ }
-}
-
-function initDensity() {
-  try {
-    const saved = localStorage.getItem("padelrank-density");
-    if (saved === "compact" || saved === "comfortable") {
-      applyDensity(saved);
-      return;
-    }
-  } catch { /* ignore */ }
-  applyDensity("comfortable");
 }
 
 /* ==========================================================================
@@ -365,7 +340,7 @@ function compareNullableNumber(aVal, bVal, dir) {
   const aValid = typeof aVal === "number" && Number.isFinite(aVal);
   const bValid = typeof bVal === "number" && Number.isFinite(bVal);
   if (!aValid && !bValid) return 0;
-  if (!aValid) return 1; // missing values always sink to bottom
+  if (!aValid) return 1;
   if (!bValid) return -1;
   return dir === "asc" ? aVal - bVal : bVal - aVal;
 }
@@ -726,7 +701,6 @@ function goToPage(target) {
    Spotlight Summary Cards
    ========================================================================== */
 function renderPlayersSpotlight(allPlayers, filteredPlayers) {
-  // Card 1: #1 Leader(s) of current dataset
   const topRank = allPlayers.length > 0 ? allPlayers[0].ranking : null;
   const leaders = topRank !== null ? allPlayers.filter((p) => p.ranking === topRank) : [];
 
@@ -741,7 +715,6 @@ function renderPlayersSpotlight(allPlayers, filteredPlayers) {
     els.spot1Sub.textContent = "Sin datos";
   }
 
-  // Card 2: Biggest climber (or Top 10 cut-off if no snapshot diff yet)
   let bestClimber = null;
   for (const p of filteredPlayers) {
     if (typeof p.ranking_diff === "number" && p.ranking_diff > 0) {
@@ -767,7 +740,6 @@ function renderPlayersSpotlight(allPlayers, filteredPlayers) {
     }
   }
 
-  // Card 3: Filtered subset & average age
   const avgAge = computeAverageAge(filteredPlayers);
   const countriesCount = new Set(filteredPlayers.map((p) => (p.nationality || "").trim().toUpperCase()).filter(Boolean)).size;
   els.spot3Label.textContent = filteredPlayers.length === allPlayers.length ? "Total en tabla" : "Filtro activo";
@@ -1374,10 +1346,6 @@ function render() {
    ========================================================================== */
 els.themeToggle.addEventListener("click", toggleTheme);
 
-document.querySelectorAll(".density-btn").forEach((btn) => {
-  btn.addEventListener("click", () => applyDensity(btn.dataset.density));
-});
-
 document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     const nextView = tab.dataset.view;
@@ -1650,7 +1618,6 @@ els.pageJumpForm.addEventListener("submit", (e) => {
 });
 
 /* Init */
-initDensity();
 readStateFromUrl();
 syncAllControlsFromState();
 loadDataset();
