@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -75,27 +75,34 @@
 
   <main class="container main-content">
     <section class="page-intro">
-      <h1 id="page-heading">Ranking Oficial FIP · Masculino</h1>
+      <h1 id="page-heading">Ranking FIP Oficial · Masculino</h1>
       <p id="meta-info" class="meta-line">Cargando datos...</p>
     </section>
 
-    <!-- 3 Spotlight Summary Cards -->
-    <section id="spotlight-grid" class="spotlight-grid" aria-label="Resumen destacado">
-      <article class="spotlight-card">
-        <span class="spotlight-label" id="spot-1-label">Líder #1</span>
-        <div class="spotlight-value" id="spot-1-value">—</div>
-        <div class="spotlight-sub" id="spot-1-sub">Cargando...</div>
-      </article>
-      <article class="spotlight-card">
-        <span class="spotlight-label" id="spot-2-label">Destacado</span>
-        <div class="spotlight-value" id="spot-2-value">—</div>
-        <div class="spotlight-sub" id="spot-2-sub">Cargando...</div>
-      </article>
-      <article class="spotlight-card spotlight-card-wide">
-        <span class="spotlight-label" id="spot-3-label">Muestra actual</span>
-        <div class="spotlight-value" id="spot-3-value">—</div>
-        <div class="spotlight-sub" id="spot-3-sub">Cargando...</div>
-      </article>
+    <!-- 3 Spotlight Summary Cards (Swipeable gallery on mobile) -->
+    <section class="spotlight-wrap" aria-label="Resumen destacado">
+      <div id="spotlight-grid" class="spotlight-grid">
+        <article class="spotlight-card">
+          <span class="spotlight-label" id="spot-1-label">Líder #1</span>
+          <div class="spotlight-value" id="spot-1-value">—</div>
+          <div class="spotlight-sub" id="spot-1-sub">Cargando...</div>
+        </article>
+        <article class="spotlight-card">
+          <span class="spotlight-label" id="spot-2-label">Destacado</span>
+          <div class="spotlight-value" id="spot-2-value">—</div>
+          <div class="spotlight-sub" id="spot-2-sub">Cargando...</div>
+        </article>
+        <article class="spotlight-card">
+          <span class="spotlight-label" id="spot-3-label">Muestra actual</span>
+          <div class="spotlight-value" id="spot-3-value">—</div>
+          <div class="spotlight-sub" id="spot-3-sub">Cargando...</div>
+        </article>
+      </div>
+      <div id="spotlight-dots" class="spotlight-dots show-sm" aria-label="Indicadores de resumen">
+        <button type="button" class="spotlight-dot active" data-spot-idx="0" aria-label="Tarjeta 1"></button>
+        <button type="button" class="spotlight-dot" data-spot-idx="1" aria-label="Tarjeta 2"></button>
+        <button type="button" class="spotlight-dot" data-spot-idx="2" aria-label="Tarjeta 3"></button>
+      </div>
     </section>
 
     <!-- Unified Filter Module -->
@@ -288,6 +295,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
