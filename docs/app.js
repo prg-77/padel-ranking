@@ -429,12 +429,15 @@ function openAgeDropdown() {
   els.ageDropdown.classList.remove("hidden");
   els.ageShell.classList.add("is-open");
   els.ageTrigger.setAttribute("aria-expanded", "true");
-  requestAnimationFrame(() => els.ageInput.focus());
+  if (!mobileMediaQuery.matches) {
+    requestAnimationFrame(() => els.ageInput.focus({ preventScroll: true }));
+  }
 }
 
 function closeAgeDropdown() {
   if (!state.ageOpen) return;
   state.ageOpen = false;
+  els.ageInput.blur();
   els.ageDropdown.classList.add("hidden");
   els.ageShell.classList.remove("is-open");
   els.ageTrigger.setAttribute("aria-expanded", "false");
@@ -582,12 +585,15 @@ function openCountryDropdown() {
   els.countryShell.classList.add("is-open");
   els.countryTrigger.setAttribute("aria-expanded", "true");
   renderCountryOptions();
-  requestAnimationFrame(() => els.countrySearch.focus());
+  if (!mobileMediaQuery.matches) {
+    requestAnimationFrame(() => els.countrySearch.focus({ preventScroll: true }));
+  }
 }
 
 function closeCountryDropdown() {
   if (!state.countryOpen) return;
   state.countryOpen = false;
+  els.countrySearch.blur();
   els.countryDropdown.classList.add("hidden");
   els.countryShell.classList.remove("is-open");
   els.countryTrigger.setAttribute("aria-expanded", "false");
