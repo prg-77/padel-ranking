@@ -28,6 +28,8 @@ const els = {
   metaInfo: document.getElementById("meta-info"),
   metaDate: document.getElementById("meta-date"),
   themeToggle: document.getElementById("theme-toggle"),
+  spotlightGrid: document.getElementById("spotlight-grid"),
+  spotlightDots: document.getElementById("spotlight-dots"),
   spot1Label: document.getElementById("spot-1-label"),
   spot1Value: document.getElementById("spot-1-value"),
   spot1Sub: document.getElementById("spot-1-sub"),
@@ -651,8 +653,18 @@ function goToPage(target) {
 }
 
 /* ==========================================================================
-   Spotlight Summary Cards
+   Spotlight Summary Cards & Mobile Gallery Dots
    ========================================================================== */
+function syncSpotlightDots() {
+  if (!els.spotlightGrid || !els.spotlightDots) return;
+  const width = els.spotlightGrid.clientWidth;
+  if (width <= 0) return;
+  const activeIdx = Math.max(0, Math.min(2, Math.round(els.spotlightGrid.scrollLeft / width)));
+  els.spotlightDots.querySelectorAll(".spotlight-dot").forEach((dot, idx) => {
+    dot.classList.toggle("active", idx === activeIdx);
+  });
+}
+
 function renderPlayersSpotlight(allPlayers, filteredPlayers) {
   const topRank = allPlayers.length > 0 ? allPlayers[0].ranking : null;
   const leaders = topRank !== null ? allPlayers.filter((p) => p.ranking === topRank) : [];
@@ -859,13 +871,6 @@ function renderContributorsDrawer(country) {
   const topPlayerPts = playersToShow.length > 0 ? playersToShow[0].points : 0;
   const drawerTotalPts = playersToShow.reduce((acc, p) => acc + p.points, 0);
 
-  const titleSuffix =
-    state.countrySort === "top100"
-      ? "en el Top 100"
-      : state.countrySort === "ranked"
-        ? "con puntos en el ranking"
-        : "";
-
   const rowsHtml = playersToShow
     .map((p, idx) => {
       const pctOfCountry = drawerTotalPts > 0 ? (p.points / drawerTotalPts) * 100 : 0;
@@ -900,12 +905,9 @@ function renderContributorsDrawer(country) {
       <td colspan="${getVisibleColspan("countries")}">
         <div class="contributors-panel">
           <div class="contributors-header">
-            <div class="contributors-title-group">
-              <span class="contributors-title">Contribuidores de ${escapeHtml(country.name)} ${titleSuffix}</span>
-              <span class="contributors-subtitle">
-                ${playersToShow.length.toLocaleString("es-ES")} ${playersToShow.length === 1 ? "jugador" : "jugadores"} · ${drawerTotalPts.toLocaleString("es-ES")} pts
-              </span>
-            </div>
+            <span class="contributors-subtitle">
+              ${playersToShow.length.toLocaleString("es-ES")} ${playersToShow.length === 1 ? "jugador" : "jugadores"} · ${drawerTotalPts.toLocaleString("es-ES")} pts
+            </span>
             ${
               showFilter
                 ? `<div class="contributors-search-wrap">
@@ -1038,8 +1040,10 @@ function syncAllControlsFromState() {
 function updateHeading(dataset) {
   const typeLabel = state.type === "race" ? "FIP Race" : "FIP Oficial";
   const catLabel = state.category === "women" ? "Femenino" : "Masculino";
-  const viewPrefix = state.view === "countries" ? "Ranking por Países" : "Ranking";
-  els.pageHeading.textContent = `${viewPrefix} ${typeLabel} · ${catLabel}`;
+  const viewPrefix = state.view === "countries"
+    ? '<span class="hide-sm">Ranking por </span>Países'
+    : "Ranking";
+  els.pageHeading.innerHTML = `${viewPrefix} ${typeLabel} · ${catLabel}`;
   els.metaDate.textContent = dataset.updated_at || "—";
 }
 
@@ -1232,7 +1236,7 @@ function renderCountriesView(dataset) {
         data-country-code="${escapeHtml(c.code)}"
         tabindex="0"
         aria-expanded="${isExpanded}"
-        title="Haz clic para ${isExpanded ? "ocultar" : "desplegar"} contribuidores de ${escapeHtml(c.name)}"
+        title="Haz clic para ${isExpanded ? "ocultar" : "desplegar"} jugadores de ${escapeHtml(c.name)}"
       >
         <td class="col-rank">${formatRankBadge(c.rank)}</td>
         <td>
@@ -1246,7 +1250,7 @@ function renderCountriesView(dataset) {
                 <span class="country-main-name">${escapeHtml(c.name)}</span>
                 <span class="country-code-tag">${escapeHtml(c.code)}</span>
               </div>
-              <span class="mobile-meta">${escapeHtml(mobileSub)}</span>
+              <span class="mobile-meta mobile-meta-country">${escapeHtml(mobileSub)}</span>
             </div>
           </div>
         </td>
@@ -1296,6 +1300,18 @@ function render() {
    Event Listeners
    ========================================================================== */
 els.themeToggle.addEventListener("click", toggleTheme);
+
+/* Spotlight mobile gallery scroll & dot clicks */
+els.spotlightGrid.addEventListener("scroll", syncSpotlightDots, { passive: true });
+els.spotlightDots.addEventListener("click", (e) => {
+  const dot = e.target.closest(".spotlight-dot");
+  if (!dot) return;
+  const idx = Number(dot.dataset.spotIdx);
+  const cards = els.spotlightGrid.querySelectorAll(".spotlight-card");
+  if (cards[idx]) {
+    cards[idx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+});
 
 document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -1542,8 +1558,7 @@ els.next.addEventListener("click", () => goToPage(state.page + 1));
 
 els.pageNumbers.addEventListener("click", (e) => {
   const btn = e.target.closest(".page-num-btn");
-  if (!btn) return;
-  goToPage(btn.dataset.page);
+  if (btn) goToPage(btn.dataset.page);
 });
 
 els.pageJumpForm.addEventListener("submit", (e) => {
