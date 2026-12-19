@@ -39,6 +39,9 @@
   --lime-border: rgba(198, 244, 50, 0.42);
   --lime-ink: #0B1324;
 
+  --women: #F472B6;
+  --women-ink: #1A0812;
+
   --brand-mark-bg: #19243E;
   --brand-ball: #C6F432;
   --brand-ball-seam: #0B1324;
@@ -106,6 +109,9 @@
   --lime-bg: #ECFCCB;
   --lime-border: #A3E635;
   --lime-ink: #3F6212;
+
+  --women: #D41E6F;
+  --women-ink: #FFFFFF;
 
   --brand-mark-bg: #0F172A;
   --brand-ball: #C6F432;
@@ -532,6 +538,11 @@ body {
   background: var(--lime-bg);
   color: var(--lime-ink);
   box-shadow: inset 0 0 0 1.5px var(--lime-border);
+}
+
+.seg-btn[data-category="women"].active {
+  background: var(--women);
+  color: var(--women-ink);
 }
 
 .filters-row-bottom {
@@ -2086,10 +2097,30 @@ thead th.col-points {
     font-size: 0.88rem;
   }
 
-  /* Full-width dropdowns anchored to the 2-button filter row */
+  /* Inline full-width filter panels on mobile (pushes ranking down, never overlaps) */
+  .filters-secondary-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .filter-field,
   .country-picker,
   .age-picker {
-    position: static;
+    display: contents;
+  }
+
+  #country-shell {
+    order: 1;
+    flex: 1.35 1 0;
+    min-width: 0;
+  }
+
+  #age-shell {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .picker-shell {
@@ -2108,10 +2139,19 @@ thead th.col-points {
 
   .picker-dropdown,
   .age-dropdown {
-    left: 0;
-    right: 0;
-    width: auto;
-    top: calc(100% + 6px);
+    order: 3;
+    position: static;
+    flex: 1 0 100%;
+    width: 100%;
+    left: auto;
+    right: auto;
+    top: auto;
+    margin-top: 0.05rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .country-options {
+    max-height: 230px;
   }
 
   .age-op-btn {
