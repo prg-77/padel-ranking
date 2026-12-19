@@ -530,7 +530,7 @@ function renderCountryOptions() {
   const items = [];
 
   if (showAllOption) {
-    items.push({ code: "", name: "Todos los países", count: null });
+    items.push({ code: "", name: "Todas las nacionalidades", count: null });
   }
   for (const m of matches) items.push(m);
 
@@ -603,6 +603,13 @@ function selectCountry(code) {
    Pagination
    ========================================================================== */
 function buildPageItems(current, total) {
+  if (mobileMediaQuery.matches) {
+    if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+    if (current <= 2) return [1, 2, 3, "...", total];
+    if (current >= total - 1) return [1, "...", total - 2, total - 1, total];
+    return [1, "...", current, "...", total];
+  }
+
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const pages = [1];
   const left = Math.max(2, current - 1);
@@ -1094,7 +1101,7 @@ function renderPlayersView(dataset) {
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
   updateHeading(dataset);
-  els.metaInfo.textContent = `Actualizado ${dataset.updated_at} · ${filtered.length.toLocaleString("es-ES")} jugadores`;
+  els.metaInfo.textContent = `Actualizado ${dataset.updated_at}`;
   renderPlayersSpotlight(dataset.players, filtered);
   renderActiveChips();
 
@@ -1189,9 +1196,8 @@ function renderCountriesView(dataset) {
   const start = (state.page - 1) * PAGE_SIZE;
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
-  const totalRankedPlayers = filtered.reduce((acc, c) => acc + c.rankedCount, 0);
   updateHeading(dataset);
-  els.metaInfo.textContent = `Actualizado ${dataset.updated_at} · ${filtered.length} países · ${totalRankedPlayers.toLocaleString("es-ES")} jugadores con puntos`;
+  els.metaInfo.textContent = `Actualizado ${dataset.updated_at}`;
   renderCountriesSpotlight(filtered, ageFilteredPlayers);
   renderActiveChips();
 
@@ -1536,7 +1542,8 @@ els.next.addEventListener("click", () => goToPage(state.page + 1));
 
 els.pageNumbers.addEventListener("click", (e) => {
   const btn = e.target.closest(".page-num-btn");
-  if (btn) goToPage(btn.dataset.page);
+  if (!btn) return;
+  goToPage(btn.dataset.page);
 });
 
 els.pageJumpForm.addEventListener("submit", (e) => {
