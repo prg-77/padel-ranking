@@ -17,6 +17,7 @@ SEED_PATH = BASE_DIR / "data" / "premier_titles_seed.json"
 OUT_DIR = BASE_DIR / "docs" / "data"
 TROPHIES_JSON = OUT_DIR / "trophies.json"
 
+SEED_VERSION = "2026-v2"
 WIKI_API_EN = "https://en.wikipedia.org/w/api.php"
 WIKI_USER_AGENT = "PadelRankingsBot/1.0 (https://prg-77.github.io/padel-ranking/) requests"
 
@@ -293,39 +294,40 @@ CANONICAL_TOURNAMENTS = [
      ("Bea González", "Paula Josemaría"), ("Claudia Fernández", "Martina Calvo"), "6-4 / 6-2"),
 ]
 
-# Metadatos de respaldo (nacionalidad ISO-2, retirado, ID negativo fijo si procede)
+# Metadatos verificados: (nationality_iso2, is_retired, fallback_id, match_full_name)
+# Incluye el nombre oficial completo en FIP/Padel API para impedir colisiones con homónimos.
 CHAMPION_META = {
     # Masculino (16 campeones)
-    "Arturo Coello": ("ES", False, None),
-    "Agustín Tapia": ("AR", False, None),
-    "Alejandro Galán": ("ES", False, None),
-    "Federico Chingotto": ("AR", False, None),
-    "Juan Lebrón": ("ES", False, None),
-    "Franco Stupaczuk": ("AR", False, None),
-    "Martín Di Nenno": ("AR", False, None),
-    "Leandro Augsburger": ("AR", False, None),
-    "Coki Nieto": ("ES", False, None),
-    "Jon Sanz": ("ES", False, None),
-    "Pablo Lima": ("BR", True, -1001),
-    "Fernando Belasteguín": ("AR", True, -1002),
-    "Paquito Navarro": ("ES", False, None),
-    "Diego García": ("ES", False, None),
-    "Francisco Cabeza": ("ES", False, None),
-    "Mike Yanguas": ("ES", False, None),
+    "Arturo Coello": ("ES", False, None, "Arturo Coello"),
+    "Agustín Tapia": ("AR", False, None, "Agustín Tapia"),
+    "Alejandro Galán": ("ES", False, None, "Alejandro Galán"),
+    "Federico Chingotto": ("AR", False, None, "Federico Chingotto"),
+    "Juan Lebrón": ("ES", False, None, "Juan Lebrón"),
+    "Franco Stupaczuk": ("AR", False, None, "Franco Stupaczuk"),
+    "Martín Di Nenno": ("AR", False, None, "Martín Di Nenno"),
+    "Leandro Augsburger": ("AR", False, None, "Leandro Augsburger"),
+    "Coki Nieto": ("ES", False, None, "Jorge Nieto"),
+    "Jon Sanz": ("ES", False, None, "Jon Sanz"),
+    "Pablo Lima": ("BR", True, -1001, "Pablo Lima"),
+    "Fernando Belasteguín": ("AR", True, -1002, "Fernando Belasteguín"),
+    "Paquito Navarro": ("ES", False, None, "Francisco Navarro"),
+    "Diego García": ("ES", False, None, "Diego García García"),
+    "Francisco Cabeza": ("ES", False, None, "Francisco Cabeza Teres"),
+    "Mike Yanguas": ("ES", False, None, "Miguel Yanguas"),
     # Femenino (13 campeonas)
-    "Paula Josemaría": ("ES", False, None),
-    "Gemma Triay": ("ES", False, None),
-    "Delfina Brea": ("AR", False, None),
-    "Ariana Sánchez": ("ES", False, None),
-    "Bea González": ("ES", False, None),
-    "Claudia Fernández": ("ES", False, None),
-    "Andrea Ustero": ("ES", False, None),
-    "Marta Ortega": ("ES", False, None),
-    "Martina Calvo": ("ES", False, None),
-    "Sofia Araújo": ("PT", False, None),
-    "Claudia Jensen": ("AR", False, None),
-    "Jessica Castelló": ("ES", False, None),
-    "Tamara Icardo": ("ES", False, None),
+    "Paula Josemaría": ("ES", False, None, "Paula Josemaría Martín"),
+    "Gemma Triay": ("ES", False, None, "Gemma Triay Pons"),
+    "Delfina Brea": ("AR", False, None, "Delfina Brea Senesi"),
+    "Ariana Sánchez": ("ES", False, None, "Ariana Sánchez Fallada"),
+    "Bea González": ("ES", False, None, "Beatriz González Fernández"),
+    "Claudia Fernández": ("ES", False, None, "Claudia Fernández Sánchez"),
+    "Andrea Ustero": ("ES", False, None, "Andrea Ustero Prieto"),
+    "Marta Ortega": ("ES", False, None, "Marta Ortega Gallego"),
+    "Martina Calvo": ("ES", False, None, "Martina Calvo Santamaría"),
+    "Sofia Araújo": ("PT", False, None, "Sofia Araújo"),
+    "Claudia Jensen": ("AR", False, None, "Claudia Jensen"),
+    "Jessica Castelló": ("ES", False, None, "Jessica Castelló López"),
+    "Tamara Icardo": ("ES", False, None, "Tamara Icardo Alcorisa"),
 }
 
 # Sumas de control oficiales de padelfip.com (2022-2026)
@@ -451,11 +453,13 @@ def token_set_ratio(s1: str, s2: str) -> float:
 
 
 def fuzzy_token_coverage(query_norm: str, cand_norm: str) -> float:
+    """Cobertura bidireccional para tolerar omisión de 2.º apellido en cualquiera de los dos lados."""
     q_tokens = query_norm.split()
     c_tokens = cand_norm.split()
     if not q_tokens or not c_tokens:
         return 0.0
-    per_token = [max(SequenceMatcher(None, qt, ct).ratio() for ct in c_tokens) for qt in q_tokens]
+    shorter, longer = (q_tokens, c_tokens) if len(q_tokens) <= len(c_tokens) else (c_tokens, q_tokens)
+    per_token = [max(SequenceMatcher(None, st, lt).ratio() for lt in longer) for st in shorter]
     if min(per_token) < 0.84:
         return 0.0
     return sum(per_token) / len(per_token)
@@ -511,6 +515,11 @@ def init_trophies_schema(conn: sqlite3.Connection) -> None:
             FOREIGN KEY (player_id) REFERENCES players(id)
         );
 
+        CREATE TABLE IF NOT EXISTS app_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_premier_titles_cat_season
         ON premier_titles (category, season, end_date);
 
@@ -546,6 +555,7 @@ def build_seed_records() -> list[dict]:
                 "winners": [
                     {
                         "name": w,
+                        "match_name": CHAMPION_META[w][3],
                         "nationality": CHAMPION_META[w][0],
                         "is_retired": CHAMPION_META[w][1],
                         "fallback_id": CHAMPION_META[w][2],
@@ -585,108 +595,226 @@ def verify_seed_integrity(records: list[dict]) -> None:
     print(f"[OK] Integridad verificada: {men_n} finales M + {women_n} finales F (0 discrepancias vs FIP)")
 
 
+def load_active_db_players(conn: sqlite3.Connection) -> dict[str, list[dict]]:
+    has_snapshots = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ranking_snapshots'"
+    ).fetchone() is not None
+
+    if has_snapshots:
+        rows = conn.execute(
+            """
+            SELECT
+                p.id,
+                p.name,
+                p.category,
+                p.nationality,
+                (
+                    SELECT MIN(rs.ranking)
+                    FROM ranking_snapshots rs
+                    WHERE rs.player_id = p.id
+                      AND rs.ranking_type = 'official'
+                ) AS best_rank
+            FROM players p
+            WHERE p.id > 0
+            """
+        ).fetchall()
+    else:
+        rows = [
+            (r[0], r[1], r[2], r[3], None)
+            for r in conn.execute("SELECT id, name, category, nationality FROM players WHERE id > 0").fetchall()
+        ]
+
+    by_cat: dict[str, list[dict]] = {"men": [], "women": []}
+    for pid, pname, pcat, pnat, best_rank in rows:
+        by_cat.setdefault(pcat, []).append({
+            "id": int(pid),
+            "name": pname,
+            "norm": normalize_player_name(pname),
+            "nationality": (pnat or "").strip().upper(),
+            "rank": int(best_rank) if best_rank is not None else None,
+        })
+    return by_cat
+
+
 def resolve_player_id(
     conn: sqlite3.Connection,
     name: str,
+    match_name: str,
     category: str,
     nationality: str,
     is_retired: bool,
     fallback_id: int | None,
     db_players_by_cat: dict[str, list[dict]],
 ) -> tuple[int, str, str]:
-    norm = normalize_player_name(name)
+    expected_nat = (nationality or "").strip().upper()
+    target_norm = normalize_player_name(match_name or name)
+    short_norm = normalize_player_name(name)
 
-    alias = conn.execute(
-        "SELECT player_id, canonical_name FROM trophy_player_aliases WHERE norm_name = ? AND category = ?",
-        (norm, category),
-    ).fetchone()
-    # Si el alias ya apunta a un ID positivo real (o a un retirado conocido), lo reutilizamos
-    if alias and (int(alias[0]) > 0 or is_retired):
-        p_row = conn.execute("SELECT name, nationality FROM players WHERE id = ?", (alias[0],)).fetchone()
-        return int(alias[0]), (p_row[0] if p_row else alias[1]), (p_row[1] if p_row and p_row[1] else nationality)
-
-    # Buscar coincidencia en el catálogo activo (id > 0) de data/padel.db
-    candidates = db_players_by_cat.get(category, [])
-    best_match = None
-    best_score = 0.0
-
-    for c in candidates:
-        c_norm = c["norm"]
-        if c_norm == norm:
-            best_match = c
-            best_score = 100.0
-            break
-        cov = fuzzy_token_coverage(norm, c_norm)
-        if cov == 0.0:
-            continue
-        tsr = token_set_ratio(norm, c_norm)
-        cty_bonus = 0.08 if (nationality and c["nationality"] == nationality) else 0.0
-        score = 100.0 * (0.50 * cov + 0.42 * tsr + cty_bonus)
-        if score > best_score:
-            best_score = score
-            best_match = c
-
-    if best_match and best_score >= 86.0:
-        pid = int(best_match["id"])
-        canon_name = best_match["name"]
-        canon_nat = best_match["nationality"] or nationality
+    # 1. Campeones retirados con ID histórico fijo: jamás cruzar contra homónimos amateur activos
+    if is_retired and fallback_id is not None:
+        pid = int(fallback_id)
+        conn.execute(
+            """
+            INSERT INTO players (id, name, short_name, category, nationality, side, age, birthdate, is_retired)
+            VALUES (?, ?, NULL, ?, ?, NULL, NULL, NULL, 1)
+            ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                nationality = excluded.nationality,
+                is_retired = 1
+            """,
+            (pid, name, category, expected_nat),
+        )
         conn.execute(
             """
             INSERT OR REPLACE INTO trophy_player_aliases (norm_name, category, player_id, canonical_name)
             VALUES (?, ?, ?, ?)
             """,
-            (norm, category, pid, canon_name),
+            (target_norm, category, pid, name),
+        )
+        return pid, name, expected_nat
+
+    # 2. Alias ya resuelto en esta ejecución (validando coincidencia estricta de país)
+    alias = conn.execute(
+        "SELECT player_id, canonical_name FROM trophy_player_aliases WHERE norm_name = ? AND category = ?",
+        (target_norm, category),
+    ).fetchone()
+    if alias and int(alias[0]) > 0:
+        p_row = conn.execute("SELECT name, nationality FROM players WHERE id = ?", (alias[0],)).fetchone()
+        p_nat = (p_row[1] or "").strip().upper() if p_row else ""
+        if not expected_nat or not p_nat or p_nat == expected_nat:
+            return int(alias[0]), (p_row[0] if p_row else alias[1]), (p_nat or expected_nat)
+
+    # 3. Emparejamiento estricto contra jugadores activos de data/padel.db
+    candidates = db_players_by_cat.get(category, [])
+    best_match = None
+    best_key = (-1.0, -999999)
+
+    for c in candidates:
+        # Filtro duro de nacionalidad cuando ambos lados están informados
+        if expected_nat and c["nationality"] and c["nationality"] != expected_nat:
+            continue
+
+        c_norm = c["norm"]
+        if c_norm == target_norm:
+            name_score = 100.0
+        elif c_norm == short_norm:
+            name_score = 96.0
+        else:
+            cov = max(
+                fuzzy_token_coverage(target_norm, c_norm),
+                0.92 * fuzzy_token_coverage(short_norm, c_norm),
+            )
+            if cov == 0.0:
+                continue
+
+            # Guardia de 2.º apellido: si ambos nombres tienen >= 3 tokens y el último discrepa, descartar
+            t_toks = target_norm.split()
+            c_toks = c_norm.split()
+            if len(t_toks) >= 3 and len(c_toks) >= 3:
+                if SequenceMatcher(None, t_toks[-1], c_toks[-1]).ratio() < 0.75:
+                    continue
+
+            tsr = max(token_set_ratio(target_norm, c_norm), 0.92 * token_set_ratio(short_norm, c_norm))
+            seq = SequenceMatcher(None, target_norm, c_norm).ratio()
+            name_score = 100.0 * (0.45 * cov + 0.35 * tsr + 0.20 * seq)
+
+        if name_score < 84.0:
+            continue
+
+        # Preferencia de desempate por ranking (los campeones Premier Padel pertenecen a la élite)
+        rank_val = c["rank"] if c["rank"] is not None else 99999
+        rank_bonus = 6.0 if rank_val <= 150 else (2.0 if rank_val <= 400 else 0.0)
+        cand_key = (round(name_score + rank_bonus, 3), -rank_val)
+        if cand_key > best_key:
+            best_key = cand_key
+            best_match = c
+
+    if best_match is not None:
+        pid = int(best_match["id"])
+        canon_name = best_match["name"]
+        canon_nat = best_match["nationality"] or expected_nat
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO trophy_player_aliases (norm_name, category, player_id, canonical_name)
+            VALUES (?, ?, ?, ?)
+            """,
+            (target_norm, category, pid, canon_name),
         )
         return pid, canon_name, canon_nat
 
-    # Jugador retirado o base aún vacía: asignar ID negativo estable
-    if fallback_id is not None:
-        pid = int(fallback_id)
-    elif alias:
-        pid = int(alias[0])
-    else:
-        min_id = conn.execute("SELECT COALESCE(MIN(id), 0) FROM players").fetchone()[0]
-        pid = min(min_id, -2000) - 1
-
+    # 4. Base aún vacía (sin sync previo): ID negativo temporal que se promoverá tras el sync de rankings
+    display_name = match_name or name
+    min_id = conn.execute("SELECT COALESCE(MIN(id), 0) FROM players").fetchone()[0]
+    pid = min(min_id, -2000) - 1
     conn.execute(
         """
         INSERT INTO players (id, name, short_name, category, nationality, side, age, birthdate, is_retired)
         VALUES (?, ?, NULL, ?, ?, NULL, NULL, NULL, ?)
-        ON CONFLICT(id) DO UPDATE SET
-            name = excluded.name,
-            nationality = COALESCE(players.nationality, excluded.nationality),
-            is_retired = MAX(players.is_retired, excluded.is_retired)
         """,
-        (pid, name, category, nationality, 1 if is_retired else 0),
+        (pid, display_name, category, expected_nat, 1 if is_retired else 0),
     )
     conn.execute(
         """
         INSERT OR REPLACE INTO trophy_player_aliases (norm_name, category, player_id, canonical_name)
         VALUES (?, ?, ?, ?)
         """,
-        (norm, category, pid, name),
+        (target_norm, category, pid, display_name),
     )
-    return pid, name, nationality
+    return pid, display_name, expected_nat
+
+
+def audit_linked_winners(conn: sqlite3.Connection, db_players_by_cat: dict[str, list[dict]]) -> None:
+    rank_lookup = {
+        c["id"]: c["rank"]
+        for cat_list in db_players_by_cat.values()
+        for c in cat_list
+    }
+    rows = conn.execute(
+        """
+        SELECT
+            t.category,
+            w.player_id,
+            COALESCE(p.name, w.player_name) AS display_name,
+            UPPER(COALESCE(p.nationality, w.nationality, '')) AS nat,
+            COALESCE(p.is_retired, 0) AS is_retired,
+            COUNT(*) AS titles
+        FROM premier_title_winners w
+        JOIN premier_titles t ON t.tournament_key = w.tournament_key
+        LEFT JOIN players p ON p.id = w.player_id
+        WHERE t.source = 'seed_2022_2026'
+        GROUP BY t.category, w.player_id
+        ORDER BY t.category ASC, titles DESC, display_name ASC
+        """
+    ).fetchall()
+
+    men_unique = sum(1 for r in rows if r[0] == "men")
+    women_unique = sum(1 for r in rows if r[0] == "women")
+    assert men_unique == 16, f"Esperados 16 campeones masculinos únicos, enlazados {men_unique}"
+    assert women_unique == 13, f"Esperadas 13 campeonas femeninas únicas, enlazadas {women_unique}"
+
+    allowed_nats = {"ES", "AR", "PT", "BR"}
+    print("\n=== AUDITORÍA DE ENLACE DE LOS 29 CAMPEONES (2022-2026) ===")
+    for cat, pid, dname, nat, is_ret, titles in rows:
+        assert nat in allowed_nats, f"País inesperado en campeón enlazado: {dname} (id={pid}, nat={nat})"
+        r_val = rank_lookup.get(int(pid))
+        r_txt = "RETIRED" if is_ret else (f"#{r_val}" if r_val is not None else "sin rank")
+        if not is_ret and r_val is not None and r_val > 300:
+            raise AssertionError(f"Posible homónimo detectado: {dname} (id={pid}, nat={nat}, rank=#{r_val})")
+        print(f"  [{cat:<5}] id={pid:>6} | {dname:<28} ({nat}) | {r_txt:<8} | {titles:>2} títulos")
+    print("[OK] Los 29 campeones pasaron la verificación de identidad, país y ranking.")
 
 
 def load_seed_into_db(conn: sqlite3.Connection, records: list[dict]) -> None:
     init_trophies_schema(conn)
-
-    db_players_by_cat: dict[str, list[dict]] = {"men": [], "women": []}
-    for pid, pname, pcat, pnat in conn.execute(
-        "SELECT id, name, category, nationality FROM players WHERE id > 0"
-    ).fetchall():
-        db_players_by_cat.setdefault(pcat, []).append({
-            "id": int(pid),
-            "name": pname,
-            "norm": normalize_player_name(pname),
-            "nationality": (pnat or "").strip().upper(),
-        })
+    db_players_by_cat = load_active_db_players(conn)
 
     linked_live = 0
     linked_retired = 0
 
     with conn:
+        # Limpiar caché de alias previa para eliminar cualquier enlace obsoleto (p. ej. Diego García MX)
+        conn.execute("DELETE FROM trophy_player_aliases")
+
         for r in records:
             conn.execute(
                 """
@@ -712,9 +840,17 @@ def load_seed_into_db(conn: sqlite3.Connection, records: list[dict]) -> None:
             )
             conn.execute("DELETE FROM premier_title_winners WHERE tournament_key = ?", (r["tournament_key"],))
             for slot, w in enumerate(r["winners"], start=1):
+                meta = CHAMPION_META.get(w["name"])
+                match_name = w.get("match_name") or (meta[3] if meta else w["name"])
                 pid, canon_name, canon_nat = resolve_player_id(
-                    conn, w["name"], r["category"], w["nationality"],
-                    w["is_retired"], w["fallback_id"], db_players_by_cat,
+                    conn,
+                    w["name"],
+                    match_name,
+                    r["category"],
+                    w["nationality"],
+                    w["is_retired"],
+                    w["fallback_id"],
+                    db_players_by_cat,
                 )
                 if pid > 0:
                     linked_live += 1
@@ -729,17 +865,22 @@ def load_seed_into_db(conn: sqlite3.Connection, records: list[dict]) -> None:
                     (r["tournament_key"], pid, slot, canon_name, canon_nat),
                 )
 
-        # Limpiar posibles IDs negativos temporales huérfanos tras promoción a IDs activos
         conn.execute("""
             DELETE FROM players
             WHERE id <= -2000
               AND id NOT IN (SELECT DISTINCT player_id FROM premier_title_winners)
         """)
 
+        conn.execute(
+            "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('premier_seed_version', ?)",
+            (SEED_VERSION,),
+        )
+
     print(
-        f"[OK] Semilla cargada en {DB_PATH.relative_to(BASE_DIR)}: "
+        f"[OK] Semilla {SEED_VERSION} cargada en {DB_PATH.relative_to(BASE_DIR)}: "
         f"{len(records)} finales ({linked_live} enlaces a IDs activos, {linked_retired} enlaces a IDs históricos/retirados)"
     )
+    audit_linked_winners(conn, db_players_by_cat)
 
 
 def export_trophies_json(conn: sqlite3.Connection) -> None:
@@ -816,7 +957,6 @@ def export_trophies_json(conn: sqlite3.Connection) -> None:
 
 
 def audit_via_mediawiki_api() -> None:
-    """Consulta en serie la API oficial de MediaWiki cumpliendo Wikimedia User-Agent y maxlag."""
     session = requests.Session()
     session.headers.update({
         "User-Agent": WIKI_USER_AGENT,
@@ -860,7 +1000,7 @@ def audit_via_mediawiki_api() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Construye y carga la semilla oficial 2022-2026 de Trofeos Premier Padel.")
-    parser.add_argument("--ensure", action="store_true", help="Carga la semilla solo si premier_titles tiene < 159 registros.")
+    parser.add_argument("--ensure", action="store_true", help="Recarga la semilla solo si falta, cambia de versión o hay enlaces pendientes.")
     parser.add_argument("--audit-wiki", action="store_true", help="Consulta MediaWiki API en vivo para auditar revisiones.")
     args = parser.parse_args()
 
@@ -876,6 +1016,10 @@ def main() -> None:
     init_trophies_schema(conn)
 
     existing = conn.execute("SELECT COUNT(*) FROM premier_titles").fetchone()[0]
+    stored_version_row = conn.execute(
+        "SELECT value FROM app_meta WHERE key = 'premier_seed_version'"
+    ).fetchone()
+    stored_version = stored_version_row[0] if stored_version_row else None
     unlinked_active = conn.execute(
         """
         SELECT COUNT(*) FROM premier_title_winners w
@@ -885,10 +1029,17 @@ def main() -> None:
     ).fetchone()[0]
     has_active_players = conn.execute("SELECT COUNT(*) FROM players WHERE id > 0").fetchone()[0] > 0
 
-    if args.ensure and existing >= len(records) and not (unlinked_active > 0 and has_active_players):
-        print(f"[OK] premier_titles ya contiene {existing} registros enlazados; omitiendo recarga de semilla.")
-    else:
+    needs_reload = (
+        (not args.ensure)
+        or (existing < len(records))
+        or (stored_version != SEED_VERSION)
+        or (unlinked_active > 0 and has_active_players)
+    )
+
+    if needs_reload:
         load_seed_into_db(conn, records)
+    else:
+        print(f"[OK] premier_titles ya está actualizado en versión {SEED_VERSION} ({existing} registros).")
 
     export_trophies_json(conn)
     conn.close()
