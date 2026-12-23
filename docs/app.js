@@ -115,10 +115,27 @@ function formatDisplayDate(dateStr) {
   return `${m[3]}/${m[2]}/${m[1].slice(2)}`;
 }
 
+const MOBILE_COUNTRY_SHORT_NAMES = {
+  AE: "UAE",
+  BA: "Bosnia & Herz.",
+  DO: "Dominican Rep.",
+  TT: "Trinidad & Tob.",
+};
+
+function getMobileCountryName(code, fullName) {
+  return MOBILE_COUNTRY_SHORT_NAMES[code] || fullName;
+}
+
 function formatCompactName(fullName) {
   const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length <= 1) return parts[0] || "";
   return `${parts[0][0]}. ${parts.slice(1).join(" ")}`;
+}
+
+function formatMobileLeaderName(fullName) {
+  const clean = String(fullName || "").trim();
+  if (clean.length <= 18) return clean;
+  return formatCompactName(clean);
 }
 
 function getCountryName(code) {
@@ -220,11 +237,12 @@ function formatMobileRankDiff(diff) {
   return `<span class="mobile-rank-diff is-down">▼${Math.abs(diff)}</span>`;
 }
 
-function formatPointsDiff(diff) {
+function formatPointsDiff(diff, inline = false) {
   if (typeof diff !== "number" || Number.isNaN(diff) || diff === 0) return "";
   const cls = diff > 0 ? "is-up" : "is-down";
   const sign = diff > 0 ? "+" : "";
-  return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("en-US")}</span>`;
+  const baseClass = inline ? "pts-diff-inline" : "pts-diff";
+  return `<span class="${baseClass} ${cls}">${sign}${diff.toLocaleString("en-US")}</span>`;
 }
 
 function formatTierCount(val, tier) {
@@ -1477,16 +1495,17 @@ function renderCountriesView(dataset) {
             ? `${c.rankedCount.toLocaleString("en-US")} pl.`
             : `${c.totalPoints.toLocaleString("en-US")} pts`;
 
+        const mobileCountryName = getMobileCountryName(c.code, c.name);
         const mobileLeaderHtml = c.bestPlayer
           ? `<div class="mobile-country-leader show-sm">
                <span class="mobile-leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span>
-               <span class="mobile-leader-name">${escapeHtml(c.bestPlayer.name)}</span>
+               <span class="mobile-leader-name" title="${escapeHtml(c.bestPlayer.name)}">${escapeHtml(formatMobileLeaderName(c.bestPlayer.name))}</span>
              </div>`
-          : "";
+          : '<div class="mobile-country-leader show-sm"><span class="mobile-leader-name">—</span></div>';
 
         const secondaryCellHtml = `<span class="players-pill">${c.secondaryVal.toLocaleString("en-US")}</span>`;
         const mainMetricValue = c.metricVal.toLocaleString("en-US");
-        const diffHtml = state.countrySort === "points" && c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : "";
+        const diffHtml = state.countrySort === "points" && c.hasPointsDiff ? formatPointsDiff(c.pointsDiff, true) : "";
 
         const countryRowHtml = `
       <tr class="country-row ${isExpanded ? "is-expanded" : ""}" data-country-code="${escapeHtml(c.code)}" tabindex="0" aria-expanded="${isExpanded}">
@@ -1500,7 +1519,7 @@ function renderCountriesView(dataset) {
             <div class="country-main-stack">
               <div class="country-main-text">
                 ${flagImgHtml(c.code, "flag-sm show-sm")}
-                <span class="country-main-name">${escapeHtml(c.name)}</span>
+                <span class="country-main-name" title="${escapeHtml(c.name)}"><span class="hide-sm">${escapeHtml(c.name)}</span><span class="show-sm">${escapeHtml(mobileCountryName)}</span></span>
                 <span class="country-code-tag">${escapeHtml(c.code)}</span>
                 <span class="mobile-country-count show-sm">· ${escapeHtml(mobileCountText)}</span>
               </div>
@@ -1513,8 +1532,8 @@ function renderCountriesView(dataset) {
         <td class="col-points">
           <div class="points-bar-wrap">
             <span class="points-main">${mainMetricValue}</span>
-            ${diffHtml}
             <div class="points-share-row" title="${shareText} of total">
+              ${diffHtml}
               <div class="share-track"><div class="share-fill" style="width:${barWidth}%"></div></div>
               <span class="share-pct">${shareText}</span>
             </div>
