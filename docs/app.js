@@ -237,12 +237,14 @@ function formatMobileRankDiff(diff) {
   return `<span class="mobile-rank-diff is-down">▼${Math.abs(diff)}</span>`;
 }
 
-function formatPointsDiff(diff, inline = false) {
+function formatPointsDiff(diff, asBadge = false) {
   if (typeof diff !== "number" || Number.isNaN(diff) || diff === 0) return "";
   const cls = diff > 0 ? "is-up" : "is-down";
   const sign = diff > 0 ? "+" : "";
-  const baseClass = inline ? "pts-diff-inline" : "pts-diff";
-  return `<span class="${baseClass} ${cls}">${sign}${diff.toLocaleString("en-US")}</span>`;
+  if (asBadge) {
+    return `<span class="pts-diff-badge ${cls}" title="Weekly points change">${sign}${diff.toLocaleString("en-US")}</span>`;
+  }
+  return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("en-US")}</span>`;
 }
 
 function formatTierCount(val, tier) {
@@ -1446,7 +1448,7 @@ function renderCountriesView(dataset) {
       <th>Country</th>
       <th class="col-players-count" ${ariaSortAttr("secondary")}>${sortHeaderHtml("secondary", secondaryHeader)}</th>
       <th class="col-leader">Top Player</th>
-      <th class="col-points" ${ariaSortAttr("metric")}>${sortHeaderHtml("metric", `<span class="hide-sm">${metricHeaderDesktop}</span><span class="show-sm">${metricHeader}</span>`)}</th>
+      <th class="col-points col-points-country" ${ariaSortAttr("metric")}>${sortHeaderHtml("metric", `<span class="hide-sm">${metricHeaderDesktop}</span><span class="show-sm">${metricHeader}</span>`)}</th>
     </tr>
   `;
 
@@ -1529,11 +1531,13 @@ function renderCountriesView(dataset) {
         </td>
         <td class="col-players-count">${secondaryCellHtml}</td>
         <td class="col-leader">${leaderHtml}</td>
-        <td class="col-points">
+        <td class="col-points col-points-country">
           <div class="points-bar-wrap">
-            <span class="points-main">${mainMetricValue}</span>
-            <div class="points-share-row" title="${shareText} of total">
+            <div class="points-main-row">
               ${diffHtml}
+              <span class="points-main">${mainMetricValue}</span>
+            </div>
+            <div class="points-share-row" title="${shareText} of total">
               <div class="share-track"><div class="share-fill" style="width:${barWidth}%"></div></div>
               <span class="share-pct">${shareText}</span>
             </div>
