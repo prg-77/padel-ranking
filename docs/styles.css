@@ -1,6 +1,6 @@
 /* ==========================================================================
    PadelRankings Design System · Dual Theme (Court Night + Daylight Editorial)
-   WCAG 2.1 / 2.2 AA & AAA Verified Tokens · v17 (with Trophies Section)
+   WCAG 2.1 / 2.2 AA & AAA Verified Tokens · v18
    ========================================================================== */
 
 :root,
@@ -460,6 +460,34 @@ body {
 .spotlight-value-text {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.spotlight-leaders {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.spotlight-leader-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.spotlight-leader-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotlight-leader-sep {
+  color: var(--muted);
+  flex-shrink: 0;
 }
 
 .spotlight-sub {
@@ -1539,16 +1567,22 @@ thead th.col-trophy-total {
 
 .mobile-tier-chips {
   display: none;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-top: 2px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.18rem;
+  margin-top: 3px;
+  overflow: hidden;
 }
 
 .mobile-tier-chip {
-  font-size: 0.67rem;
+  font-size: 0.63rem;
   font-weight: 700;
-  padding: 0.06rem 0.36rem;
+  padding: 0.05rem 0.26rem;
   border-radius: 5px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1843,7 +1877,7 @@ thead th.col-trophy-total {
 }
 
 @media (max-width: 640px) {
-  .container { padding: 0 0.85rem; }
+  .container { padding: 0 0.75rem; }
   .hide-sm { display: none !important; }
   .meta-chip { display: none; }
 
@@ -1924,7 +1958,7 @@ thead th.col-trophy-total {
     gap: 0.18rem;
   }
   .spotlight-label { font-size: 0.66rem; }
-  .spotlight-value { font-size: 1rem; }
+  .spotlight-value { font-size: 0.96rem; }
   .spotlight-sub { font-size: 0.78rem; }
   .spotlight-dots { display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 0.45rem; }
   .spotlight-dot {
@@ -1976,8 +2010,8 @@ thead th.col-trophy-total {
 
   /* 3-Column Mobile Table (Players, Countries & Trophies — Zero Overflow) */
   table { table-layout: fixed; width: 100%; }
-  thead th { top: 0; padding: 0.65rem 0.45rem; font-size: 0.7rem; }
-  tbody td { padding: 0.72rem 0.45rem; }
+  thead th { top: 0; padding: 0.62rem 0.38rem; font-size: 0.7rem; }
+  tbody td { padding: 0.68rem 0.38rem; }
 
   th.col-country, td.col-country,
   th.col-age, td.col-age,
@@ -1988,39 +2022,83 @@ thead th.col-trophy-total {
     display: none;
   }
 
-  .col-rank { width: 50px; }
-  .col-points { width: 90px; }
-  .col-trophy-total { width: 72px; }
+  .col-rank { width: 44px; }
+  .col-points { width: 88px; }
+  .col-trophy-total { width: 58px; }
 
-  .rank-badge { min-width: 30px; height: 26px; font-size: 0.82rem; }
+  .rank-badge { min-width: 28px; height: 25px; font-size: 0.8rem; padding: 0 0.32rem; }
+  .trophy-total-pill { min-width: 34px; height: 26px; padding: 0 0.48rem; font-size: 0.86rem; }
+  .expand-chevron { width: 15px; height: 15px; }
   .player-name, .country-main-name { font-size: 0.88rem; overflow-wrap: break-word; word-break: normal; }
   .mobile-meta { display: inline-flex; flex-wrap: wrap; line-height: 1.3; }
   .mobile-meta.mobile-meta-country { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .mobile-rank-diff { display: inline-block; }
   .mobile-tier-chips { display: flex; }
   .country-code-tag, .share-track { display: none; }
-  .country-main-cell, .trophy-player-cell { gap: 0.4rem; }
+  .country-main-cell, .trophy-player-cell { gap: 0.3rem; }
+  .trophy-player-line { gap: 0.35rem; }
+  .retired-tag { font-size: 0.62rem; padding: 0.05rem 0.3rem; }
   .flag-img.flag-lg { width: 22px; height: 15px; }
   .points-main { font-size: 0.88rem; }
 
   /* Expandable Drawers on Mobile */
-  .contributors-panel, .trophy-cabinet-panel { padding: 0.75rem 0.65rem 0.85rem; }
+  .contributors-panel, .trophy-cabinet-panel { padding: 0.68rem 0.55rem 0.78rem; }
+  .contributors-header, .trophy-cabinet-header { margin-bottom: 0.55rem; gap: 0.45rem; }
+  .contributors-subtitle, .trophy-cabinet-subtitle { font-size: 0.74rem; }
   .contributors-search-wrap { width: 100%; }
-  .contributors-filter, .trophy-drawer-filter { height: 42px; }
-  .contributor-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0.45rem; padding: 0.55rem 0.6rem; }
+  .contributors-filter, .trophy-drawer-filter { height: 38px; font-size: 0.82rem; }
+  .contributor-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0.45rem; padding: 0.52rem 0.55rem; }
   .contrib-name { white-space: normal; line-height: 1.25; }
   .contrib-share { display: none; }
 
+  /* Compact 2-Line Mobile Trophy Item */
   .trophy-item-row {
-    grid-template-columns: 44px 66px minmax(0, 1fr);
-    gap: 0.35rem 0.45rem;
-    padding: 0.6rem 0.65rem;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 0.24rem 0.36rem;
+    padding: 0.48rem 0.58rem;
   }
-  .trophy-partner-col,
+  .trophy-year-tag {
+    font-size: 0.74rem;
+  }
+  .tier-badge {
+    height: 20px;
+    padding: 0 0.34rem;
+    font-size: 0.64rem;
+  }
+  .trophy-event-name {
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .trophy-score-col {
+    font-size: 0.73rem;
+    text-align: right;
+  }
+  .trophy-mobile-details {
     grid-column: 1 / -1;
-    text-align: left;
-    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    font-size: 0.73rem;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .trophy-mobile-partner {
+    color: var(--text-soft);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+  }
+  .trophy-mobile-vs {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+    min-width: 0;
   }
 
   /* Single-Line Pagination on Mobile */
