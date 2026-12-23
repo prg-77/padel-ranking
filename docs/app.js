@@ -80,7 +80,7 @@ const els = {
 
 let regionDisplayNames = null;
 try {
-  regionDisplayNames = new Intl.DisplayNames(["es"], { type: "region" });
+  regionDisplayNames = new Intl.DisplayNames(["en"], { type: "region" });
 } catch {
   regionDisplayNames = null;
 }
@@ -99,6 +99,19 @@ function getVisibleColspan(view = state.view) {
   if (mobileMediaQuery.matches) return 3;
   if (view === "trophies") return 7;
   return view === "countries" ? 5 : 6;
+}
+
+function formatDisplayDate(dateStr) {
+  const raw = String(dateStr || "").trim();
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return raw || "—";
+  return `${m[3]}/${m[2]}/${m[1].slice(2)}`;
+}
+
+function formatCompactName(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return parts[0] || "";
+  return `${parts[0][0]}. ${parts.slice(1).join(" ")}`;
 }
 
 function getCountryName(code) {
@@ -132,7 +145,23 @@ function flagImgHtml(code, extraClass = "") {
   const lower = clean.toLowerCase();
   const upper = clean.toUpperCase();
   const cls = extraClass ? `flag-img ${extraClass}` : "flag-img";
-  return `<img class="${cls}" src="https://flagcdn.com/w20/${encodeURIComponent(lower)}.png" srcset="https://flagcdn.com/w40/${encodeURIComponent(lower)}.png 2x" alt="Bandera ${escapeHtml(upper)}" width="21" height="14" loading="lazy" onerror="this.style.display='none'" />`;
+  return `<img class="${cls}" src="https://flagcdn.com/w20/${encodeURIComponent(lower)}.png" srcset="https://flagcdn.com/w40/${encodeURIComponent(lower)}.png 2x" alt="${escapeHtml(upper)} flag" width="21" height="14" loading="lazy" onerror="this.style.display='none'" />`;
+}
+
+function renderSpotlightLeadersHtml(items) {
+  const fullTitle = items.map((l) => l.name).join(" · ");
+  const inner = items
+    .map(
+      (l) => `
+      <span class="spotlight-leader-item">
+        ${flagImgHtml(l.nationality)}
+        <span class="spotlight-leader-name">${escapeHtml(l.name)}</span>
+      </span>
+    `
+    )
+    .join('<span class="spotlight-leader-sep" aria-hidden="true">·</span>');
+
+  return `<span class="spotlight-leaders" title="${escapeHtml(fullTitle)}">${inner}</span>`;
 }
 
 function renderNationality(code) {
@@ -188,7 +217,7 @@ function formatPointsDiff(diff) {
   if (typeof diff !== "number" || Number.isNaN(diff) || diff === 0) return "";
   const cls = diff > 0 ? "is-up" : "is-down";
   const sign = diff > 0 ? "+" : "";
-  return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("es-ES")}</span>`;
+  return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("en-US")}</span>`;
 }
 
 function formatTierCount(val, tier) {
@@ -374,16 +403,16 @@ function renderActiveChips() {
   const chips = [];
 
   if (state.search.trim()) {
-    chips.push({ key: "search", label: `Búsqueda: "${state.search.trim()}"` });
+    chips.push({ key: "search", label: `Search: "${state.search.trim()}"` });
   }
   if ((state.view === "players" || state.view === "trophies") && state.country) {
-    chips.push({ key: "country", label: `País: ${getCountryName(state.country)} (${state.country})` });
+    chips.push({ key: "country", label: `Country: ${getCountryName(state.country)} (${state.country})` });
   }
   if (state.view !== "trophies" && state.ageValue !== null) {
-    chips.push({ key: "age", label: `Edad ${state.ageOp} ${state.ageValue}` });
+    chips.push({ key: "age", label: `Age ${state.ageOp} ${state.ageValue}` });
   }
   if (state.view === "trophies" && state.trophyYear !== "all") {
-    chips.push({ key: "year", label: `Año: ${state.trophyYear}` });
+    chips.push({ key: "year", label: `Year: ${state.trophyYear}` });
   }
 
   if (chips.length === 0) {
@@ -399,12 +428,12 @@ function renderActiveChips() {
         (c) => `
       <span class="filter-chip">
         <span>${escapeHtml(c.label)}</span>
-        <button type="button" class="filter-chip-remove" data-remove-chip="${c.key}" aria-label="Quitar ${escapeHtml(c.label)}">&times;</button>
+        <button type="button" class="filter-chip-remove" data-remove-chip="${c.key}" aria-label="Remove ${escapeHtml(c.label)}">&times;</button>
       </span>
     `
       )
       .join("") +
-    '<button type="button" class="clear-all-btn" id="chips-clear-all">Limpiar todo</button>';
+    '<button type="button" class="clear-all-btn" id="chips-clear-all">Clear all</button>';
 }
 
 function resetAllFilters() {
@@ -438,11 +467,11 @@ function resetAllFilters() {
    ========================================================================== */
 function updateAgeTrigger() {
   if (state.ageValue === null) {
-    els.ageTriggerLabel.textContent = "Edad";
+    els.ageTriggerLabel.textContent = "Age";
     els.ageShell.classList.remove("is-active");
     els.ageClear.classList.add("hidden");
   } else {
-    els.ageTriggerLabel.textContent = `Edad ${state.ageOp} ${state.ageValue}`;
+    els.ageTriggerLabel.textContent = `Age ${state.ageOp} ${state.ageValue}`;
     els.ageShell.classList.add("is-active");
     els.ageClear.classList.remove("hidden");
   }
@@ -522,7 +551,7 @@ function buildCountriesList(players) {
 
   state.countriesList = [...counts.entries()]
     .map(([code, count]) => ({ code, name: getCountryName(code), count }))
-    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
 
   if (state.country && !counts.has(state.country)) {
     state.country = "";
@@ -542,7 +571,7 @@ function getFilteredCountries() {
 
 function updateCountryTrigger() {
   if (!state.country) {
-    els.countryTriggerLabel.textContent = "Todos los países";
+    els.countryTriggerLabel.textContent = "All countries";
     els.countryShell.classList.remove("is-active");
     els.countryClear.classList.add("hidden");
     return;
@@ -562,11 +591,11 @@ function renderCountryOptions() {
   const showAllOption = state.countryQuery.trim() === "";
   const items = [];
 
-  if (showAllOption) items.push({ code: "", name: "Todas las nacionalidades", count: null });
+  if (showAllOption) items.push({ code: "", name: "All nationalities", count: null });
   for (const m of matches) items.push(m);
 
   if (items.length === 0) {
-    els.countryOptions.innerHTML = '<li class="country-empty">No se encontraron países</li>';
+    els.countryOptions.innerHTML = '<li class="country-empty">No countries found</li>';
     return;
   }
 
@@ -700,15 +729,14 @@ function renderPlayersSpotlight(allPlayers, filteredPlayers) {
   const topRank = allPlayers.length > 0 ? allPlayers[0].ranking : null;
   const leaders = topRank !== null ? allPlayers.filter((p) => p.ranking === topRank) : [];
 
-  els.spot1Label.textContent = leaders.length > 1 ? `Colíderes #${topRank}` : "Número 1";
+  els.spot1Label.textContent = leaders.length > 1 ? `Co-Leaders #${topRank}` : "World #1";
   if (leaders.length > 0) {
     const first = leaders[0];
-    const names = leaders.map((l) => l.name).join(" · ");
-    els.spot1Value.innerHTML = `${flagImgHtml(first.nationality)}<span class="spotlight-value-text" title="${escapeHtml(names)}">${escapeHtml(names)}</span>`;
-    els.spot1Sub.innerHTML = `<strong>${Number(first.points).toLocaleString("es-ES")} pts</strong>${state.type === "race" ? ' · <span class="spotlight-tag-lime">RACE</span>' : ""}`;
+    els.spot1Value.innerHTML = renderSpotlightLeadersHtml(leaders);
+    els.spot1Sub.innerHTML = `<strong>${Number(first.points).toLocaleString("en-US")} pts</strong>${state.type === "race" ? ' · <span class="spotlight-tag-lime">RACE</span>' : ""}`;
   } else {
     els.spot1Value.textContent = "—";
-    els.spot1Sub.textContent = "Sin datos";
+    els.spot1Sub.textContent = "No data";
   }
 
   let bestClimber = null;
@@ -719,94 +747,90 @@ function renderPlayersSpotlight(allPlayers, filteredPlayers) {
   }
 
   if (bestClimber) {
-    els.spot2Label.textContent = "Mayor subida";
+    els.spot2Label.textContent = "Biggest Climber";
     els.spot2Value.innerHTML = `${flagImgHtml(bestClimber.nationality)}<span class="spotlight-value-text">${escapeHtml(bestClimber.name)}</span>`;
-    els.spot2Sub.innerHTML = `<span class="spotlight-tag-up">▲ +${bestClimber.ranking_diff} puestos</span> · #${escapeHtml(bestClimber.ranking)}`;
+    els.spot2Sub.innerHTML = `<span class="spotlight-tag-up">▲ +${bestClimber.ranking_diff} spots</span> · #${escapeHtml(bestClimber.ranking)}`;
   } else {
     const tenth = allPlayers[9] || allPlayers[allPlayers.length - 1];
-    els.spot2Label.textContent = allPlayers.length >= 10 ? "Corte Top 10" : "Último en lista";
+    els.spot2Label.textContent = allPlayers.length >= 10 ? "Top 10 Cutoff" : "Last Ranked";
     if (tenth) {
-      els.spot2Value.innerHTML = `<span>${Number(tenth.points).toLocaleString("es-ES")} pts</span>`;
+      els.spot2Value.innerHTML = `<span>${Number(tenth.points).toLocaleString("en-US")} pts</span>`;
       els.spot2Sub.innerHTML = `#${escapeHtml(tenth.ranking)} · <strong>${escapeHtml(tenth.name)}</strong>`;
     } else {
       els.spot2Value.textContent = "—";
-      els.spot2Sub.textContent = "Sin datos";
+      els.spot2Sub.textContent = "No data";
     }
   }
 
   const avgAge = computeAverageAge(filteredPlayers);
   const countriesCount = new Set(filteredPlayers.map((p) => (p.nationality || "").trim().toUpperCase()).filter(Boolean)).size;
-  els.spot3Label.textContent = filteredPlayers.length === allPlayers.length ? "Total en tabla" : "Filtro activo";
-  els.spot3Value.textContent = `${filteredPlayers.length.toLocaleString("es-ES")} jugadores`;
+  els.spot3Label.textContent = filteredPlayers.length === allPlayers.length ? "Total Listed" : "Active Filter";
+  els.spot3Value.textContent = `${filteredPlayers.length.toLocaleString("en-US")} ${filteredPlayers.length === 1 ? "player" : "players"}`;
   els.spot3Sub.innerHTML = avgAge !== null
-    ? `Edad media: <strong>${avgAge.toFixed(1).replace(".", ",")} años</strong> · ${countriesCount} países`
-    : `${countriesCount} países representados`;
+    ? `Avg. age: <strong>${avgAge.toFixed(1)} yrs</strong> · ${countriesCount} ${countriesCount === 1 ? "country" : "countries"}`
+    : `${countriesCount} ${countriesCount === 1 ? "country" : "countries"} represented`;
 }
 
 function renderCountriesSpotlight(filteredCountries, ageFilteredPlayers) {
   const leader = filteredCountries[0];
 
-  els.spot1Label.textContent = "País líder";
+  els.spot1Label.textContent = "Leading Country";
   if (leader) {
     els.spot1Value.innerHTML = `${flagImgHtml(leader.code)}<span class="spotlight-value-text">${escapeHtml(leader.name)}</span>`;
-    els.spot1Sub.innerHTML = `<strong>${leader.totalPoints.toLocaleString("es-ES")} pts</strong> · ${leader.rankedCount.toLocaleString("es-ES")} jug.`;
+    els.spot1Sub.innerHTML = `<strong>${leader.totalPoints.toLocaleString("en-US")} pts</strong> · ${leader.rankedCount.toLocaleString("en-US")} pl.`;
   } else {
     els.spot1Value.textContent = "—";
-    els.spot1Sub.textContent = "Sin resultados";
+    els.spot1Sub.textContent = "No results";
   }
 
-  els.spot2Label.textContent = "Cuota del líder";
+  els.spot2Label.textContent = "Leader's Share";
   if (leader) {
-    const shareLabel = leader.sharePct >= 0.1 ? `${leader.sharePct.toFixed(1).replace(".", ",")} %` : "<0,1 %";
+    const shareLabel = leader.sharePct >= 0.1 ? `${leader.sharePct.toFixed(1)}%` : "<0.1%";
     const metricDesc =
       state.countrySort === "top100"
-        ? `${leader.top100Count} en el Top 100`
+        ? `${leader.top100Count} in Top 100`
         : state.countrySort === "ranked"
-          ? `${leader.rankedCount.toLocaleString("es-ES")} jugadores`
-          : "del total de puntos";
+          ? `${leader.rankedCount.toLocaleString("en-US")} players`
+          : "of total points";
     els.spot2Value.textContent = shareLabel;
     els.spot2Sub.innerHTML = `<strong>${escapeHtml(leader.name)}</strong> · ${metricDesc}`;
   } else {
     els.spot2Value.textContent = "—";
-    els.spot2Sub.textContent = "Sin resultados";
+    els.spot2Sub.textContent = "No results";
   }
 
   const avgAge = computeAverageAge(ageFilteredPlayers);
-  els.spot3Label.textContent = "Países clasificados";
-  els.spot3Value.textContent = `${filteredCountries.length.toLocaleString("es-ES")} países`;
+  els.spot3Label.textContent = "Ranked Countries";
+  els.spot3Value.textContent = `${filteredCountries.length.toLocaleString("en-US")} ${filteredCountries.length === 1 ? "country" : "countries"}`;
   els.spot3Sub.innerHTML = avgAge !== null
-    ? `${ageFilteredPlayers.length.toLocaleString("es-ES")} jug. · Edad media <strong>${avgAge.toFixed(1).replace(".", ",")}</strong>`
-    : `${ageFilteredPlayers.length.toLocaleString("es-ES")} jugadores evaluados`;
+    ? `${ageFilteredPlayers.length.toLocaleString("en-US")} pl. · Avg. age <strong>${avgAge.toFixed(1)}</strong>`
+    : `${ageFilteredPlayers.length.toLocaleString("en-US")} players evaluated`;
 }
 
 function renderTrophiesSpotlight(allRanked, scopedTournaments) {
   const leader = allRanked[0];
-  els.spot1Label.textContent = state.category === "women" ? "Más laureada" : "Más laureado";
+  els.spot1Label.textContent = "Most Titles";
   if (leader) {
     const tiedLeaders = allRanked.filter((p) => p.total === leader.total);
-    const names = tiedLeaders.length > 1 && tiedLeaders.length <= 2
-      ? tiedLeaders.map((x) => x.name).join(" · ")
-      : leader.name;
-    els.spot1Value.innerHTML = `${flagImgHtml(leader.nationality)}<span class="spotlight-value-text" title="${escapeHtml(names)}">${escapeHtml(names)}</span>`;
-    els.spot1Sub.innerHTML = `<strong>${leader.total} ${leader.total === 1 ? "trofeo" : "trofeos"}</strong> · ${leader.major} MJ · ${leader.finals} FN · ${leader.p1} P1 · ${leader.p2} P2`;
+    const showList = tiedLeaders.length > 1 && tiedLeaders.length <= 2 ? tiedLeaders : [leader];
+    els.spot1Value.innerHTML = renderSpotlightLeadersHtml(showList);
+    els.spot1Sub.innerHTML = `<strong>${leader.total} ${leader.total === 1 ? "trophy" : "trophies"}</strong> · ${leader.major} MJ · ${leader.finals} FN · ${leader.p1} P1 · ${leader.p2} P2`;
   } else {
     els.spot1Value.textContent = "—";
-    els.spot1Sub.textContent = "Sin títulos en este filtro";
+    els.spot1Sub.textContent = "No titles for this filter";
   }
 
-  const byMajors = [...allRanked].sort((a, b) => b.major - a.major || b.total - a.total || a.name.localeCompare(b.name, "es"));
+  const byMajors = [...allRanked].sort((a, b) => b.major - a.major || b.total - a.total || a.name.localeCompare(b.name, "en"));
   const majorKing = byMajors[0];
-  els.spot2Label.textContent = "Líder en Majors";
+  els.spot2Label.textContent = "Majors Leader";
   if (majorKing && majorKing.major > 0) {
     const tiedMajors = byMajors.filter((p) => p.major === majorKing.major);
-    const mNames = tiedMajors.length > 1 && tiedMajors.length <= 2
-      ? tiedMajors.map((x) => x.name).join(" · ")
-      : majorKing.name;
-    els.spot2Value.innerHTML = `${flagImgHtml(majorKing.nationality)}<span class="spotlight-value-text" title="${escapeHtml(mNames)}">${escapeHtml(mNames)}</span>`;
-    els.spot2Sub.innerHTML = `<strong>${majorKing.major} ${majorKing.major === 1 ? "Major" : "Majors"}</strong> · ${majorKing.total} totales`;
+    const showMajors = tiedMajors.length > 1 && tiedMajors.length <= 2 ? tiedMajors : [majorKing];
+    els.spot2Value.innerHTML = renderSpotlightLeadersHtml(showMajors);
+    els.spot2Sub.innerHTML = `<strong>${majorKing.major} ${majorKing.major === 1 ? "Major" : "Majors"}</strong> · ${majorKing.total} total`;
   } else {
     els.spot2Value.textContent = "—";
-    els.spot2Sub.textContent = "Sin Majors registrados";
+    els.spot2Sub.textContent = "No Majors recorded";
   }
 
   const mjCount = scopedTournaments.filter((t) => t.level === "major").length;
@@ -816,12 +840,12 @@ function renderTrophiesSpotlight(allRanked, scopedTournaments) {
 
   const yearsAvail = getAvailableTrophyYears(state.category);
   const spanLabel = yearsAvail.length > 1
-    ? `Palmarés ${yearsAvail[yearsAvail.length - 1]}–${yearsAvail[0]}`
-    : "Palmarés Premier Padel";
+    ? `Premier Padel ${yearsAvail[yearsAvail.length - 1]}–${yearsAvail[0]}`
+    : "Premier Padel";
 
-  els.spot3Label.textContent = state.trophyYear === "all" ? spanLabel : `Temporada ${state.trophyYear}`;
-  els.spot3Value.textContent = `${scopedTournaments.length} ${scopedTournaments.length === 1 ? "torneo" : "torneos"}`;
-  els.spot3Sub.innerHTML = `<strong>${allRanked.length} ${state.category === "women" ? "campeonas" : "campeones"}</strong> · ${mjCount} MJ · ${fnCount} FN · ${p1Count} P1 · ${p2Count} P2`;
+  els.spot3Label.textContent = state.trophyYear === "all" ? spanLabel : `Season ${state.trophyYear}`;
+  els.spot3Value.textContent = `${scopedTournaments.length} ${scopedTournaments.length === 1 ? "tournament" : "tournaments"}`;
+  els.spot3Sub.innerHTML = `<strong>${allRanked.length} ${allRanked.length === 1 ? "champion" : "champions"}</strong> · ${mjCount} MJ · ${fnCount} FN · ${p1Count} P1 · ${p2Count} P2`;
 }
 
 /* ==========================================================================
@@ -878,18 +902,18 @@ function buildCountryRanking(players, sortBy) {
   }
 
   for (const entry of map.values()) {
-    entry.players.sort((a, b) => b.points - a.points || a.ranking - b.ranking || a.name.localeCompare(b.name, "es"));
+    entry.players.sort((a, b) => b.points - a.points || a.ranking - b.ranking || a.name.localeCompare(b.name, "en"));
   }
 
   let list = [...map.values()];
   if (sortBy === "top100") {
     list = list.filter((c) => c.top100Count > 0);
-    list.sort((a, b) => b.top100Count - a.top100Count || b.totalPoints - a.totalPoints || a.name.localeCompare(b.name, "es"));
+    list.sort((a, b) => b.top100Count - a.top100Count || b.totalPoints - a.totalPoints || a.name.localeCompare(b.name, "en"));
   } else if (sortBy === "ranked") {
     list = list.filter((c) => c.rankedCount > 0);
-    list.sort((a, b) => b.rankedCount - a.rankedCount || b.totalPoints - a.totalPoints || a.name.localeCompare(b.name, "es"));
+    list.sort((a, b) => b.rankedCount - a.rankedCount || b.totalPoints - a.totalPoints || a.name.localeCompare(b.name, "en"));
   } else {
-    list.sort((a, b) => b.totalPoints - a.totalPoints || b.rankedCount - a.rankedCount || a.name.localeCompare(b.name, "es"));
+    list.sort((a, b) => b.totalPoints - a.totalPoints || b.rankedCount - a.rankedCount || a.name.localeCompare(b.name, "en"));
   }
 
   const getMetric = (c) => sortBy === "top100" ? c.top100Count : sortBy === "ranked" ? c.rankedCount : c.totalPoints;
@@ -924,10 +948,10 @@ function renderContributorsDrawer(country) {
   const rowsHtml = playersToShow
     .map((p, idx) => {
       const pctOfCountry = drawerTotalPts > 0 ? (p.points / drawerTotalPts) * 100 : 0;
-      const pctLabel = pctOfCountry >= 0.1 ? `${pctOfCountry.toFixed(1).replace(".", ",")}%` : (p.points > 0 ? "<0,1%" : "0%");
+      const pctLabel = pctOfCountry >= 0.1 ? `${pctOfCountry.toFixed(1)}%` : (p.points > 0 ? "<0.1%" : "0%");
       const barWidth = topPlayerPts > 0 ? Math.max(p.points > 0 ? 3 : 0, Math.round((p.points / topPlayerPts) * 100)) : 0;
       const globalRankHtml = Number.isFinite(p.ranking)
-        ? `<span class="contrib-global-rank" title="Ranking mundial">#${escapeHtml(p.ranking)}</span>`
+        ? `<span class="contrib-global-rank" title="World ranking">#${escapeHtml(p.ranking)}</span>`
         : "";
 
       return `
@@ -937,12 +961,12 @@ function renderContributorsDrawer(country) {
             <span class="contrib-name">${escapeHtml(p.name)}</span>
             ${globalRankHtml}
           </div>
-          <div class="contrib-share" title="Aporta el ${pctLabel} de los puntos mostrados de ${escapeHtml(country.name)}">
+          <div class="contrib-share" title="Contributes ${pctLabel} of shown points for ${escapeHtml(country.name)}">
             <div class="contrib-share-track"><div class="contrib-share-fill" style="width:${barWidth}%"></div></div>
             <span class="contrib-share-pct">${pctLabel}</span>
           </div>
           <div class="contrib-points">
-            <span class="contrib-points-val">${p.points.toLocaleString("es-ES")}</span><span class="contrib-points-unit">pts</span>
+            <span class="contrib-points-val">${p.points.toLocaleString("en-US")}</span><span class="contrib-points-unit">pts</span>
             ${formatPointsDiff(p.points_diff)}
           </div>
         </div>
@@ -956,7 +980,7 @@ function renderContributorsDrawer(country) {
         <div class="contributors-panel">
           <div class="contributors-header">
             <span class="contributors-subtitle">
-              ${playersToShow.length.toLocaleString("es-ES")} ${playersToShow.length === 1 ? "jugador" : "jugadores"} · ${drawerTotalPts.toLocaleString("es-ES")} pts
+              ${playersToShow.length.toLocaleString("en-US")} ${playersToShow.length === 1 ? "player" : "players"} · ${drawerTotalPts.toLocaleString("en-US")} pts
             </span>
             ${
               showFilter
@@ -965,14 +989,14 @@ function renderContributorsDrawer(country) {
                        <circle cx="11" cy="11" r="7"></circle>
                        <path d="m20 20-3.5-3.5"></path>
                      </svg>
-                     <input type="search" class="contributors-filter" placeholder="Filtrar en ${escapeHtml(country.name)}..." autocomplete="off" />
+                     <input type="search" class="contributors-filter" placeholder="Filter in ${escapeHtml(country.name)}..." autocomplete="off" />
                    </div>`
                 : ""
             }
           </div>
           <div class="contributors-list">
             ${rowsHtml}
-            <div class="contributors-empty hidden">No se encontraron jugadores con ese nombre.</div>
+            <div class="contributors-empty hidden">No players found matching that name.</div>
           </div>
         </div>
       </td>
@@ -998,7 +1022,7 @@ function renderTrophyYearPills() {
     state.trophyYear = "all";
   }
 
-  const pills = [{ val: "all", label: "Todos" }, ...years.map((y) => ({ val: y, label: y }))];
+  const pills = [{ val: "all", label: "All" }, ...years.map((y) => ({ val: y, label: y }))];
   els.trophyYearsPills.innerHTML = pills
     .map((p) => {
       const active = p.val === state.trophyYear;
@@ -1058,7 +1082,7 @@ function buildTrophyLeaderboard(tournaments) {
 
   const list = [...map.values()];
   for (const entry of list) {
-    entry.titles.sort((a, b) => b.end_date.localeCompare(a.end_date) || b.season - a.season || a.tournament.localeCompare(b.tournament, "es"));
+    entry.titles.sort((a, b) => b.end_date.localeCompare(a.end_date) || b.season - a.season || a.tournament.localeCompare(b.tournament, "en"));
   }
 
   list.sort((a, b) =>
@@ -1068,7 +1092,7 @@ function buildTrophyLeaderboard(tournaments) {
     b.p1 - a.p1 ||
     b.p2 - a.p2 ||
     b.latestDate.localeCompare(a.latestDate) ||
-    a.name.localeCompare(b.name, "es")
+    a.name.localeCompare(b.name, "en")
   );
 
   let prevSig = "";
@@ -1087,19 +1111,27 @@ function renderTrophyCabinetDrawer(player) {
   const showFilter = player.titles.length > 8;
   const rowsHtml = player.titles
     .map((t) => {
-      const runnersText = t.runners_up && t.runners_up.length ? `vs. ${t.runners_up.join(" / ")}` : "";
-      const partnerText = t.partner ? `Con ${t.partner}` : "";
-      const searchBlob = normalize(`${t.tournament} ${t.season} ${t.level} ${t.partner} ${runnersText}`);
+      const runnersFull = t.runners_up && t.runners_up.length ? `vs. ${t.runners_up.join(" / ")}` : "";
+      const runnersCompact = t.runners_up && t.runners_up.length
+        ? `vs. ${t.runners_up.map(formatCompactName).join(" / ")}`
+        : "";
+      const partnerFull = t.partner ? `With ${t.partner}` : "";
+      const partnerCompact = t.partner ? `w/ ${formatCompactName(t.partner)}` : "";
+      const searchBlob = normalize(`${t.tournament} ${t.season} ${t.level} ${t.partner} ${runnersFull}`);
       return `
         <div class="trophy-item-row" data-trophy-search="${escapeHtml(searchBlob)}">
           <span class="trophy-year-tag">${escapeHtml(t.season)}</span>
           <span class="tier-badge tier-${escapeHtml(t.level)}">${escapeHtml(TIER_LABELS[t.level] || t.level)}</span>
           <div class="trophy-event-col">
-            <span class="trophy-event-name">${escapeHtml(t.tournament)}</span>
-            ${runnersText ? `<span class="trophy-event-sub">${escapeHtml(runnersText)}</span>` : ""}
+            <span class="trophy-event-name" title="${escapeHtml(t.tournament)}">${escapeHtml(t.tournament)}</span>
+            ${runnersFull ? `<span class="trophy-event-sub hide-sm">${escapeHtml(runnersFull)}</span>` : ""}
           </div>
-          <span class="trophy-partner-col">${escapeHtml(partnerText)}</span>
+          <span class="trophy-partner-col hide-sm">${escapeHtml(partnerFull)}</span>
           <span class="trophy-score-col">${escapeHtml(t.score || "—")}</span>
+          <div class="trophy-mobile-details show-sm">
+            ${partnerCompact ? `<span class="trophy-mobile-partner" title="${escapeHtml(partnerFull)}">${escapeHtml(partnerCompact)}</span>` : ""}
+            ${runnersCompact ? `<span class="trophy-mobile-vs" title="${escapeHtml(runnersFull)}">${escapeHtml(runnersCompact)}</span>` : ""}
+          </div>
         </div>
       `;
     })
@@ -1111,7 +1143,7 @@ function renderTrophyCabinetDrawer(player) {
         <div class="trophy-cabinet-panel">
           <div class="trophy-cabinet-header">
             <span class="trophy-cabinet-subtitle">
-              ${player.total} ${player.total === 1 ? "título" : "títulos"} · ${player.major} Major · ${player.finals} Finals · ${player.p1} P1 · ${player.p2} P2
+              ${player.total} ${player.total === 1 ? "title" : "titles"} · ${player.major} Major · ${player.finals} Finals · ${player.p1} P1 · ${player.p2} P2
             </span>
             ${
               showFilter
@@ -1120,14 +1152,14 @@ function renderTrophyCabinetDrawer(player) {
                        <circle cx="11" cy="11" r="7"></circle>
                        <path d="m20 20-3.5-3.5"></path>
                      </svg>
-                     <input type="search" class="trophy-drawer-filter" placeholder="Filtrar torneo, año o pareja..." autocomplete="off" />
+                     <input type="search" class="trophy-drawer-filter" placeholder="Filter tournament, year or partner..." autocomplete="off" />
                    </div>`
                 : ""
             }
           </div>
           <div class="trophy-cabinet-list">
             ${rowsHtml}
-            <div class="contributors-empty hidden">No se encontraron trofeos con esa búsqueda.</div>
+            <div class="contributors-empty hidden">No trophies found matching that search.</div>
           </div>
         </div>
       </td>
@@ -1165,9 +1197,9 @@ async function loadCurrentData() {
         state.trophiesData = await resp.json();
       } catch {
         clearTimeout(skeletonTimer);
-        els.metaInfo.textContent = "Error al cargar los trofeos";
+        els.metaInfo.textContent = "Error loading trophies";
         els.tbody.innerHTML = `<tr><td colspan="${getVisibleColspan("trophies")}" class="status-cell">
-          No se pudo leer <code>data/trophies.json</code>. Ejecuta <code>python scripts/build_premier_seed.py</code> primero.
+          Could not read <code>data/trophies.json</code>. Run <code>python scripts/build_premier_seed.py</code> first.
         </td></tr>`;
         return;
       } finally {
@@ -1187,9 +1219,9 @@ async function loadCurrentData() {
       state.cache[key] = await resp.json();
     } catch {
       clearTimeout(skeletonTimer);
-      els.metaInfo.textContent = "Error al cargar los datos";
+      els.metaInfo.textContent = "Error loading data";
       els.tbody.innerHTML = `<tr><td colspan="${getVisibleColspan()}" class="status-cell">
-        No se pudo leer <code>data/ranking_${key}.json</code>.
+        Could not read <code>data/ranking_${key}.json</code>.
       </td></tr>`;
       return;
     } finally {
@@ -1233,7 +1265,7 @@ function syncAllControlsFromState() {
     els.ageFilterField.classList.remove("hidden");
     els.criteriaBar.classList.remove("hidden");
     els.trophyYearsBar.classList.add("hidden");
-    els.search.placeholder = "Buscar país (ej. España, Argentina, IT)...";
+    els.search.placeholder = "Search country (e.g. Spain, Argentina, IT)...";
   } else if (state.view === "trophies") {
     closeAgeDropdown();
     els.rankingTypeSegmented.classList.add("hidden");
@@ -1242,7 +1274,7 @@ function syncAllControlsFromState() {
     els.ageFilterField.classList.add("hidden");
     els.criteriaBar.classList.add("hidden");
     els.trophyYearsBar.classList.remove("hidden");
-    els.search.placeholder = "Buscar campeón o torneo (ej. Coello, Triay, Madrid)...";
+    els.search.placeholder = "Search champion or tournament (e.g. Coello, Triay, Madrid)...";
   } else {
     els.rankingTypeSegmented.classList.remove("hidden");
     els.switchersGroup.classList.remove("is-single");
@@ -1250,7 +1282,7 @@ function syncAllControlsFromState() {
     els.ageFilterField.classList.remove("hidden");
     els.criteriaBar.classList.add("hidden");
     els.trophyYearsBar.classList.add("hidden");
-    els.search.placeholder = "Buscar jugador (ej. Tapia, Triay, Galán)...";
+    els.search.placeholder = "Search player (e.g. Tapia, Triay, Galán)...";
   }
 
   updateAgeTrigger();
@@ -1258,18 +1290,19 @@ function syncAllControlsFromState() {
 }
 
 function updateHeading(updatedDate) {
-  const catLabel = state.category === "women" ? "Femenino" : "Masculino";
+  const catLabel = state.category === "women" ? "Women" : "Men";
   if (state.view === "trophies") {
     const yearSuffix = state.trophyYear === "all" ? "" : ` (${state.trophyYear})`;
-    els.pageHeading.innerHTML = `Trofeos Premier Padel · ${catLabel}${escapeHtml(yearSuffix)}`;
+    els.pageHeading.innerHTML = `Premier Padel Trophies · ${catLabel}${escapeHtml(yearSuffix)}`;
   } else {
-    const typeLabel = state.type === "race" ? "FIP Race" : "FIP Oficial";
-    const viewPrefix = state.view === "countries"
-      ? '<span class="hide-sm">Ranking por </span>Países'
-      : "Ranking";
-    els.pageHeading.innerHTML = `${viewPrefix} ${typeLabel} · ${catLabel}`;
+    const typeLabel = state.type === "race" ? "FIP Race" : "FIP Official";
+    if (state.view === "countries") {
+      els.pageHeading.innerHTML = `<span class="hide-sm">Country Rankings · </span><span class="show-sm">Countries · </span>${typeLabel} · ${catLabel}`;
+    } else {
+      els.pageHeading.innerHTML = `${typeLabel} Ranking · ${catLabel}`;
+    }
   }
-  els.metaDate.textContent = updatedDate || "—";
+  els.metaDate.textContent = formatDisplayDate(updatedDate);
 }
 
 function renderEmptyRow(view, message) {
@@ -1285,7 +1318,7 @@ function renderEmptyRow(view, message) {
       <td colspan="${getVisibleColspan(view)}" class="status-cell">
         <div class="empty-state">
           <span>${escapeHtml(message)}</span>
-          ${hasFilters ? '<button type="button" class="empty-reset-btn" data-empty-reset>Restablecer filtros</button>' : ""}
+          ${hasFilters ? '<button type="button" class="empty-reset-btn" data-empty-reset>Reset filters</button>' : ""}
         </div>
       </td>
     </tr>
@@ -1295,12 +1328,12 @@ function renderEmptyRow(view, message) {
 function renderPlayersView(dataset) {
   els.thead.innerHTML = `
     <tr>
-      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Ranking</span><span class="show-sm">#</span>')}</th>
-      <th class="col-name">Nombre</th>
-      <th class="col-country">Nacionalidad</th>
-      <th class="col-age" ${ariaSortAttr("age")}>${sortHeaderHtml("age", "Edad")}</th>
-      <th class="col-diff" ${ariaSortAttr("diff")}>${sortHeaderHtml("diff", "Variación")}</th>
-      <th class="col-points" ${ariaSortAttr("points")}>${sortHeaderHtml("points", "Puntos")}</th>
+      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Rank</span><span class="show-sm">#</span>')}</th>
+      <th class="col-name">Name</th>
+      <th class="col-country">Nationality</th>
+      <th class="col-age" ${ariaSortAttr("age")}>${sortHeaderHtml("age", "Age")}</th>
+      <th class="col-diff" ${ariaSortAttr("diff")}>${sortHeaderHtml("diff", "Change")}</th>
+      <th class="col-points" ${ariaSortAttr("points")}>${sortHeaderHtml("points", "Points")}</th>
     </tr>
   `;
 
@@ -1330,18 +1363,18 @@ function renderPlayersView(dataset) {
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
   updateHeading(dataset.updated_at);
-  els.metaInfo.textContent = `Actualizado ${dataset.updated_at}`;
+  els.metaInfo.textContent = `Updated ${formatDisplayDate(dataset.updated_at)}`;
   renderPlayersSpotlight(dataset.players, filtered);
   renderActiveChips();
 
   if (slice.length === 0) {
-    renderEmptyRow("players", "No hay jugadores que coincidan con los filtros seleccionados.");
+    renderEmptyRow("players", "No players match the selected filters.");
   } else {
     els.tbody.innerHTML = slice
       .map((p) => {
         const code = (p.nationality || "").trim().toUpperCase();
         const ageNum = Number(p.age);
-        const ageMeta = Number.isFinite(ageNum) && ageNum > 0 ? ` · ${ageNum} años` : "";
+        const ageMeta = Number.isFinite(ageNum) && ageNum > 0 ? ` · ${ageNum} yrs` : "";
         return `
       <tr>
         <td class="col-rank">
@@ -1362,7 +1395,7 @@ function renderPlayersView(dataset) {
         <td class="col-age">${formatAge(p.age)}</td>
         <td class="col-diff">${formatRankDiff(p.ranking_diff)}</td>
         <td class="col-points">
-          <span class="points-main">${Number(p.points).toLocaleString("es-ES")}</span>
+          <span class="points-main">${Number(p.points).toLocaleString("en-US")}</span>
           ${formatPointsDiff(p.points_diff)}
         </td>
       </tr>
@@ -1376,16 +1409,16 @@ function renderPlayersView(dataset) {
 }
 
 function renderCountriesView(dataset) {
-  const metricHeader = state.countrySort === "top100" ? "Top 100" : state.countrySort === "ranked" ? "En ranking" : "Puntos";
-  const metricHeaderDesktop = state.countrySort === "top100" ? "En el Top 100" : state.countrySort === "ranked" ? "En el ranking" : "Puntos totales";
-  const secondaryHeader = state.countrySort === "points" ? "Jugadores" : "Puntos totales";
+  const metricHeader = state.countrySort === "top100" ? "Top 100" : state.countrySort === "ranked" ? "Ranked" : "Points";
+  const metricHeaderDesktop = state.countrySort === "top100" ? "In Top 100" : state.countrySort === "ranked" ? "Ranked Players" : "Total Points";
+  const secondaryHeader = state.countrySort === "points" ? "Players" : "Total Points";
 
   els.thead.innerHTML = `
     <tr>
-      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Ranking</span><span class="show-sm">#</span>')}</th>
-      <th>País</th>
+      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Rank</span><span class="show-sm">#</span>')}</th>
+      <th>Country</th>
       <th class="col-players-count" ${ariaSortAttr("secondary")}>${sortHeaderHtml("secondary", secondaryHeader)}</th>
-      <th class="col-leader">Líder del país</th>
+      <th class="col-leader">Top Player</th>
       <th class="col-points" ${ariaSortAttr("metric")}>${sortHeaderHtml("metric", `<span class="hide-sm">${metricHeaderDesktop}</span><span class="show-sm">${metricHeader}</span>`)}</th>
     </tr>
   `;
@@ -1414,17 +1447,17 @@ function renderCountriesView(dataset) {
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
   updateHeading(dataset.updated_at);
-  els.metaInfo.textContent = `Actualizado ${dataset.updated_at}`;
+  els.metaInfo.textContent = `Updated ${formatDisplayDate(dataset.updated_at)}`;
   renderCountriesSpotlight(filtered, ageFilteredPlayers);
   renderActiveChips();
 
   if (slice.length === 0) {
-    renderEmptyRow("countries", "No se encontraron países con esos filtros.");
+    renderEmptyRow("countries", "No countries match those filters.");
   } else {
     els.tbody.innerHTML = slice
       .map((c) => {
         const isExpanded = state.expandedCountries.has(c.code);
-        const shareText = c.sharePct >= 0.1 ? `${c.sharePct.toFixed(1).replace(".", ",")}%` : "<0,1%";
+        const shareText = c.sharePct >= 0.1 ? `${c.sharePct.toFixed(1)}%` : "<0.1%";
         const barWidth = Math.max(2, Math.round(c.barPct));
         const leaderHtml = c.bestPlayer
           ? `<div class="leader-cell"><span class="leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span><span>${escapeHtml(c.bestPlayer.name)}</span></div>`
@@ -1432,11 +1465,11 @@ function renderCountriesView(dataset) {
 
         const mobileSub =
           state.countrySort === "points"
-            ? `${c.rankedCount.toLocaleString("es-ES")} jug.${c.bestPlayer ? ` · #${c.bestPlayer.ranking} ${c.bestPlayer.name}` : ""}`
-            : `${c.totalPoints.toLocaleString("es-ES")} pts${c.bestPlayer ? ` · #${c.bestPlayer.ranking} ${c.bestPlayer.name}` : ""}`;
+            ? `${c.rankedCount.toLocaleString("en-US")} pl.${c.bestPlayer ? ` · #${c.bestPlayer.ranking} ${c.bestPlayer.name}` : ""}`
+            : `${c.totalPoints.toLocaleString("en-US")} pts${c.bestPlayer ? ` · #${c.bestPlayer.ranking} ${c.bestPlayer.name}` : ""}`;
 
-        const secondaryCellHtml = `<span class="players-pill">${c.secondaryVal.toLocaleString("es-ES")}</span>`;
-        const mainMetricValue = c.metricVal.toLocaleString("es-ES");
+        const secondaryCellHtml = `<span class="players-pill">${c.secondaryVal.toLocaleString("en-US")}</span>`;
+        const mainMetricValue = c.metricVal.toLocaleString("en-US");
         const diffHtml = state.countrySort === "points" && c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : "";
 
         const countryRowHtml = `
@@ -1463,7 +1496,7 @@ function renderCountriesView(dataset) {
           <div class="points-bar-wrap">
             <span class="points-main">${mainMetricValue}</span>
             ${diffHtml}
-            <div class="points-share-row" title="${shareText} del total">
+            <div class="points-share-row" title="${shareText} of total">
               <div class="share-track"><div class="share-fill" style="width:${barWidth}%"></div></div>
               <span class="share-pct">${shareText}</span>
             </div>
@@ -1490,7 +1523,7 @@ function renderTrophiesView() {
   els.thead.innerHTML = `
     <tr>
       <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Pos.</span><span class="show-sm">#</span>')}</th>
-      <th class="col-name">Jugador</th>
+      <th class="col-name">Player</th>
       <th class="col-tier" ${ariaSortAttr("major")}>${sortHeaderHtml("major", "Major")}</th>
       <th class="col-tier" ${ariaSortAttr("finals")}>${sortHeaderHtml("finals", "Finals")}</th>
       <th class="col-tier" ${ariaSortAttr("p1")}>${sortHeaderHtml("p1", "P1")}</th>
@@ -1539,12 +1572,12 @@ function renderTrophiesView() {
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
   updateHeading(data.updated_at);
-  els.metaInfo.textContent = `Actualizado ${data.updated_at}`;
+  els.metaInfo.textContent = `Updated ${formatDisplayDate(data.updated_at)}`;
   renderTrophiesSpotlight(allRanked, scopedTournaments);
   renderActiveChips();
 
   if (slice.length === 0) {
-    renderEmptyRow("trophies", "No hay campeones que coincidan con los filtros seleccionados.");
+    renderEmptyRow("trophies", "No champions match the selected filters.");
   } else {
     els.tbody.innerHTML = slice
       .map((p) => {
@@ -1568,7 +1601,7 @@ function renderTrophiesView() {
               <div class="trophy-player-line">
                 ${p.nationality ? flagImgHtml(p.nationality, "flag-sm") : ""}
                 <span class="player-name">${escapeHtml(p.name)}</span>
-                ${p.is_retired ? '<span class="retired-tag">Retirado</span>' : ""}
+                ${p.is_retired ? '<span class="retired-tag">Retired</span>' : ""}
               </div>
               <div class="mobile-tier-chips">${mobileChips}</div>
             </div>
