@@ -2,25 +2,28 @@ const PAGE_SIZE = 50;
 const mobileMediaQuery = window.matchMedia("(max-width: 640px)");
 
 const state = {
-  view: "players", // "players" | "countries"
+  view: "players", // "players" | "countries" | "trophies"
   countrySort: "points", // "points" | "top100" | "ranked"
   type: "official", // "official" | "race"
   category: "men", // "men" | "women"
+  trophyYear: "all", // "all" | "2026" | "2025" | ...
   search: "",
   country: "",
   ageOp: "<", // "<" | ">"
   ageValue: null, // number | null
-  sortBy: null, // null | "ranking" | "age" | "diff" | "points" | "secondary" | "metric"
+  sortBy: null, // null | column key
   sortDir: null, // null | "asc" | "desc"
   page: 1,
   totalPages: 1,
   cache: {},
+  trophiesData: null,
   countriesList: [],
   countryQuery: "",
   countryOpen: false,
   ageOpen: false,
   highlightedIndex: 0,
   expandedCountries: new Set(),
+  expandedTrophyPlayers: new Set(),
 };
 
 const els = {
@@ -39,9 +42,15 @@ const els = {
   spot3Label: document.getElementById("spot-3-label"),
   spot3Value: document.getElementById("spot-3-value"),
   spot3Sub: document.getElementById("spot-3-sub"),
+  switchersGroup: document.getElementById("switchers-group"),
+  rankingTypeSegmented: document.getElementById("ranking-type-segmented"),
   search: document.getElementById("search-input"),
+  filtersSecondary: document.getElementById("filters-secondary"),
   countryFilterField: document.getElementById("country-filter-field"),
+  ageFilterField: document.getElementById("age-filter-field"),
   criteriaBar: document.getElementById("countries-criteria-bar"),
+  trophyYearsBar: document.getElementById("trophy-years-bar"),
+  trophyYearsPills: document.getElementById("trophy-years-pills"),
   activeChips: document.getElementById("active-chips"),
   countryPicker: document.getElementById("country-picker"),
   countryShell: document.getElementById("country-shell"),
@@ -76,11 +85,19 @@ try {
   regionDisplayNames = null;
 }
 
+const TIER_LABELS = {
+  major: "Major",
+  finals: "Finals",
+  p1: "P1",
+  p2: "P2",
+};
+
 /* ==========================================================================
    Helpers & Formatting
    ========================================================================== */
 function getVisibleColspan(view = state.view) {
   if (mobileMediaQuery.matches) return 3;
+  if (view === "trophies") return 7;
   return view === "countries" ? 5 : 6;
 }
 
@@ -174,6 +191,12 @@ function formatPointsDiff(diff) {
   return `<span class="pts-diff ${cls}">${sign}${diff.toLocaleString("es-ES")}</span>`;
 }
 
+function formatTierCount(val, tier) {
+  const n = Number(val) || 0;
+  if (n <= 0) return '<span class="tier-count is-zero">0</span>';
+  return `<span class="tier-count tier-${tier}">${n}</span>`;
+}
+
 function computeAverageAge(players) {
   let sum = 0;
   let count = 0;
@@ -204,13 +227,13 @@ function toggleTheme() {
 }
 
 /* ==========================================================================
-   URL State Synchronization (1-based pagination)
+   URL State Synchronization
    ========================================================================== */
 function readStateFromUrl() {
   const params = new URLSearchParams(window.location.search);
 
   const view = params.get("view");
-  if (view === "players" || view === "countries") state.view = view;
+  if (view === "players" || view === "countries" || view === "trophies") state.view = view;
 
   const type = params.get("type");
   if (type === "official" || type === "race") state.type = type;
@@ -220,6 +243,11 @@ function readStateFromUrl() {
 
   const csort = params.get("csort");
   if (csort === "points" || csort === "top100" || csort === "ranked") state.countrySort = csort;
+
+  const year = params.get("year");
+  if (year && (/^\d{4}$/.test(year.trim()) || year === "all")) {
+    state.trophyYear = year.trim();
+  }
 
   const q = params.get("q");
   if (q) {
@@ -247,7 +275,8 @@ function readStateFromUrl() {
   const sort = params.get("sort");
   if (sort && sort.includes(":")) {
     const [col, dir] = sort.split(":");
-    if (["ranking", "age", "diff", "points", "secondary", "metric"].includes(col) && (dir === "asc" || dir === "desc")) {
+    const allowedCols = ["ranking", "age", "diff", "points", "secondary", "metric", "major", "finals", "p1", "p2", "total"];
+    if (allowedCols.includes(col) && (dir === "asc" || dir === "desc")) {
       state.sortBy = col;
       state.sortDir = dir;
     }
@@ -262,12 +291,13 @@ function readStateFromUrl() {
 function syncUrlFromState() {
   const params = new URLSearchParams();
   if (state.view !== "players") params.set("view", state.view);
-  if (state.type !== "official") params.set("type", state.type);
+  if (state.view !== "trophies" && state.type !== "official") params.set("type", state.type);
   if (state.category !== "men") params.set("cat", state.category);
   if (state.view === "countries" && state.countrySort !== "points") params.set("csort", state.countrySort);
+  if (state.view === "trophies" && state.trophyYear !== "all") params.set("year", state.trophyYear);
   if (state.search.trim()) params.set("q", state.search.trim());
-  if (state.view === "players" && state.country) params.set("country", state.country);
-  if (state.ageValue !== null) {
+  if ((state.view === "players" || state.view === "trophies") && state.country) params.set("country", state.country);
+  if (state.view !== "trophies" && state.ageValue !== null) {
     params.set("ageOp", state.ageOp === ">" ? "gt" : "lt");
     params.set("age", String(state.ageValue));
   }
@@ -305,6 +335,7 @@ function toggleColumnSort(col) {
   }
   state.page = 1;
   state.expandedCountries.clear();
+  state.expandedTrophyPlayers.clear();
   render();
 }
 
@@ -343,22 +374,16 @@ function renderActiveChips() {
   const chips = [];
 
   if (state.search.trim()) {
-    chips.push({
-      key: "search",
-      label: `Búsqueda: "${state.search.trim()}"`,
-    });
+    chips.push({ key: "search", label: `Búsqueda: "${state.search.trim()}"` });
   }
-  if (state.view === "players" && state.country) {
-    chips.push({
-      key: "country",
-      label: `País: ${getCountryName(state.country)} (${state.country})`,
-    });
+  if ((state.view === "players" || state.view === "trophies") && state.country) {
+    chips.push({ key: "country", label: `País: ${getCountryName(state.country)} (${state.country})` });
   }
-  if (state.ageValue !== null) {
-    chips.push({
-      key: "age",
-      label: `Edad ${state.ageOp} ${state.ageValue}`,
-    });
+  if (state.view !== "trophies" && state.ageValue !== null) {
+    chips.push({ key: "age", label: `Edad ${state.ageOp} ${state.ageValue}` });
+  }
+  if (state.view === "trophies" && state.trophyYear !== "all") {
+    chips.push({ key: "year", label: `Año: ${state.trophyYear}` });
   }
 
   if (chips.length === 0) {
@@ -388,11 +413,18 @@ function resetAllFilters() {
   state.country = "";
   state.ageValue = null;
   els.ageInput.value = "";
+  state.trophyYear = "all";
   state.page = 1;
   state.expandedCountries.clear();
+  state.expandedTrophyPlayers.clear();
 
   updateAgeTrigger();
   updateCountryTrigger();
+
+  if (state.view === "trophies") {
+    render();
+    return;
+  }
 
   const key = `${state.type}_${state.category}`;
   if (state.cache[key]) {
@@ -478,7 +510,7 @@ function clearAgeFilter() {
 }
 
 /* ==========================================================================
-   Searchable Country Picker (Players View)
+   Searchable Country Picker (Players & Trophies Views)
    ========================================================================== */
 function buildCountriesList(players) {
   const counts = new Map();
@@ -489,11 +521,7 @@ function buildCountriesList(players) {
   }
 
   state.countriesList = [...counts.entries()]
-    .map(([code, count]) => ({
-      code,
-      name: getCountryName(code),
-      count,
-    }))
+    .map(([code, count]) => ({ code, name: getCountryName(code), count }))
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 
   if (state.country && !counts.has(state.country)) {
@@ -534,9 +562,7 @@ function renderCountryOptions() {
   const showAllOption = state.countryQuery.trim() === "";
   const items = [];
 
-  if (showAllOption) {
-    items.push({ code: "", name: "Todas las nacionalidades", count: null });
-  }
+  if (showAllOption) items.push({ code: "", name: "Todas las nacionalidades", count: null });
   for (const m of matches) items.push(m);
 
   if (items.length === 0) {
@@ -554,9 +580,7 @@ function renderCountryOptions() {
         "country-option",
         isSelected ? "is-selected" : "",
         isHighlighted ? "is-highlighted" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
+      ].filter(Boolean).join(" ");
 
       return `
         <li class="${classes}" role="option" aria-selected="${isSelected}" data-code="${escapeHtml(item.code)}" data-idx="${idx}">
@@ -654,12 +678,13 @@ function goToPage(target) {
   if (num === state.page) return;
   state.page = num;
   state.expandedCountries.clear();
+  state.expandedTrophyPlayers.clear();
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ==========================================================================
-   Spotlight Summary Cards & Mobile Gallery Dots
+   Spotlight Summary Cards
    ========================================================================== */
 function syncSpotlightDots() {
   if (!els.spotlightGrid || !els.spotlightDots) return;
@@ -689,9 +714,7 @@ function renderPlayersSpotlight(allPlayers, filteredPlayers) {
   let bestClimber = null;
   for (const p of filteredPlayers) {
     if (typeof p.ranking_diff === "number" && p.ranking_diff > 0) {
-      if (!bestClimber || p.ranking_diff > bestClimber.ranking_diff) {
-        bestClimber = p;
-      }
+      if (!bestClimber || p.ranking_diff > bestClimber.ranking_diff) bestClimber = p;
     }
   }
 
@@ -756,6 +779,51 @@ function renderCountriesSpotlight(filteredCountries, ageFilteredPlayers) {
     : `${ageFilteredPlayers.length.toLocaleString("es-ES")} jugadores evaluados`;
 }
 
+function renderTrophiesSpotlight(allRanked, scopedTournaments) {
+  const leader = allRanked[0];
+  els.spot1Label.textContent = state.category === "women" ? "Más laureada" : "Más laureado";
+  if (leader) {
+    const tiedLeaders = allRanked.filter((p) => p.total === leader.total);
+    const names = tiedLeaders.length > 1 && tiedLeaders.length <= 2
+      ? tiedLeaders.map((x) => x.name).join(" · ")
+      : leader.name;
+    els.spot1Value.innerHTML = `${flagImgHtml(leader.nationality)}<span class="spotlight-value-text" title="${escapeHtml(names)}">${escapeHtml(names)}</span>`;
+    els.spot1Sub.innerHTML = `<strong>${leader.total} ${leader.total === 1 ? "trofeo" : "trofeos"}</strong> · ${leader.major} MJ · ${leader.finals} FN · ${leader.p1} P1 · ${leader.p2} P2`;
+  } else {
+    els.spot1Value.textContent = "—";
+    els.spot1Sub.textContent = "Sin títulos en este filtro";
+  }
+
+  const byMajors = [...allRanked].sort((a, b) => b.major - a.major || b.total - a.total || a.name.localeCompare(b.name, "es"));
+  const majorKing = byMajors[0];
+  els.spot2Label.textContent = "Líder en Majors";
+  if (majorKing && majorKing.major > 0) {
+    const tiedMajors = byMajors.filter((p) => p.major === majorKing.major);
+    const mNames = tiedMajors.length > 1 && tiedMajors.length <= 2
+      ? tiedMajors.map((x) => x.name).join(" · ")
+      : majorKing.name;
+    els.spot2Value.innerHTML = `${flagImgHtml(majorKing.nationality)}<span class="spotlight-value-text" title="${escapeHtml(mNames)}">${escapeHtml(mNames)}</span>`;
+    els.spot2Sub.innerHTML = `<strong>${majorKing.major} ${majorKing.major === 1 ? "Major" : "Majors"}</strong> · ${majorKing.total} totales`;
+  } else {
+    els.spot2Value.textContent = "—";
+    els.spot2Sub.textContent = "Sin Majors registrados";
+  }
+
+  const mjCount = scopedTournaments.filter((t) => t.level === "major").length;
+  const fnCount = scopedTournaments.filter((t) => t.level === "finals").length;
+  const p1Count = scopedTournaments.filter((t) => t.level === "p1").length;
+  const p2Count = scopedTournaments.filter((t) => t.level === "p2").length;
+
+  const yearsAvail = getAvailableTrophyYears(state.category);
+  const spanLabel = yearsAvail.length > 1
+    ? `Palmarés ${yearsAvail[yearsAvail.length - 1]}–${yearsAvail[0]}`
+    : "Palmarés Premier Padel";
+
+  els.spot3Label.textContent = state.trophyYear === "all" ? spanLabel : `Temporada ${state.trophyYear}`;
+  els.spot3Value.textContent = `${scopedTournaments.length} ${scopedTournaments.length === 1 ? "torneo" : "torneos"}`;
+  els.spot3Sub.innerHTML = `<strong>${allRanked.length} ${state.category === "women" ? "campeonas" : "campeones"}</strong> · ${mjCount} MJ · ${fnCount} FN · ${p1Count} P1 · ${p2Count} P2`;
+}
+
 /* ==========================================================================
    Country Ranking Aggregation & Contributors Drawer
    ========================================================================== */
@@ -782,16 +850,9 @@ function buildCountryRanking(players, sortBy) {
     let entry = map.get(code);
     if (!entry) {
       entry = {
-        code,
-        name: getCountryName(code),
-        totalPoints: 0,
-        playerCount: 0,
-        top100Count: 0,
-        rankedCount: 0,
-        pointsDiff: 0,
-        hasPointsDiff: false,
-        bestPlayer: null,
-        players: [],
+        code, name: getCountryName(code), totalPoints: 0, playerCount: 0,
+        top100Count: 0, rankedCount: 0, pointsDiff: 0, hasPointsDiff: false,
+        bestPlayer: null, players: [],
       };
       map.set(code, entry);
     }
@@ -802,13 +863,8 @@ function buildCountryRanking(players, sortBy) {
     if (isRanked) entry.rankedCount += 1;
 
     entry.players.push({
-      id: p.id,
-      name: p.name || "",
-      ranking: rank,
-      points: pts,
-      points_diff: hasDiff ? p.points_diff : null,
-      isTop100,
-      isRanked,
+      id: p.id, name: p.name || "", ranking: rank, points: pts,
+      points_diff: hasDiff ? p.points_diff : null, isTop100, isRanked,
     });
 
     if (hasDiff) {
@@ -816,25 +872,16 @@ function buildCountryRanking(players, sortBy) {
       entry.hasPointsDiff = true;
     }
 
-    if (
-      !entry.bestPlayer ||
-      rank < entry.bestPlayer.ranking ||
-      (rank === entry.bestPlayer.ranking && pts > entry.bestPlayer.points)
-    ) {
+    if (!entry.bestPlayer || rank < entry.bestPlayer.ranking || (rank === entry.bestPlayer.ranking && pts > entry.bestPlayer.points)) {
       entry.bestPlayer = { name: p.name || "", ranking: rank, points: pts };
     }
   }
 
   for (const entry of map.values()) {
-    entry.players.sort((a, b) => {
-      if (b.points !== a.points) return b.points - a.points;
-      if (a.ranking !== b.ranking) return a.ranking - b.ranking;
-      return a.name.localeCompare(b.name, "es");
-    });
+    entry.players.sort((a, b) => b.points - a.points || a.ranking - b.ranking || a.name.localeCompare(b.name, "es"));
   }
 
   let list = [...map.values()];
-
   if (sortBy === "top100") {
     list = list.filter((c) => c.top100Count > 0);
     list.sort((a, b) => b.top100Count - a.top100Count || b.totalPoints - a.totalPoints || a.name.localeCompare(b.name, "es"));
@@ -845,12 +892,9 @@ function buildCountryRanking(players, sortBy) {
     list.sort((a, b) => b.totalPoints - a.totalPoints || b.rankedCount - a.rankedCount || a.name.localeCompare(b.name, "es"));
   }
 
-  const getMetric = (c) =>
-    sortBy === "top100" ? c.top100Count : sortBy === "ranked" ? c.rankedCount : c.totalPoints;
-
+  const getMetric = (c) => sortBy === "top100" ? c.top100Count : sortBy === "ranked" ? c.rankedCount : c.totalPoints;
   const maxMetric = list.length > 0 ? getMetric(list[0]) : 0;
-  const grandMetric =
-    sortBy === "top100" ? grandTop100 : sortBy === "ranked" ? grandRanked : grandTotalPoints;
+  const grandMetric = sortBy === "top100" ? grandTop100 : sortBy === "ranked" ? grandRanked : grandTotalPoints;
 
   return list.map((item, idx) => {
     const val = getMetric(item);
@@ -921,12 +965,7 @@ function renderContributorsDrawer(country) {
                        <circle cx="11" cy="11" r="7"></circle>
                        <path d="m20 20-3.5-3.5"></path>
                      </svg>
-                     <input
-                       type="search"
-                       class="contributors-filter"
-                       placeholder="Filtrar en ${escapeHtml(country.name)}..."
-                       autocomplete="off"
-                     />
+                     <input type="search" class="contributors-filter" placeholder="Filtrar en ${escapeHtml(country.name)}..." autocomplete="off" />
                    </div>`
                 : ""
             }
@@ -942,33 +981,173 @@ function renderContributorsDrawer(country) {
 }
 
 /* ==========================================================================
-   Skeleton Loader (Delayed > 250ms to prevent flash on fast loads)
+   Trophies Aggregation, Year Bar & Expandable Player Cabinet
+   ========================================================================== */
+function getAvailableTrophyYears(category) {
+  if (!state.trophiesData) return [];
+  const years = new Set();
+  for (const t of state.trophiesData.tournaments) {
+    if (t.category === category) years.add(String(t.season));
+  }
+  return [...years].sort((a, b) => Number(b) - Number(a));
+}
+
+function renderTrophyYearPills() {
+  const years = getAvailableTrophyYears(state.category);
+  if (state.trophyYear !== "all" && !years.includes(state.trophyYear)) {
+    state.trophyYear = "all";
+  }
+
+  const pills = [{ val: "all", label: "Todos" }, ...years.map((y) => ({ val: y, label: y }))];
+  els.trophyYearsPills.innerHTML = pills
+    .map((p) => {
+      const active = p.val === state.trophyYear;
+      return `<button type="button" class="year-pill ${active ? "active" : ""}" data-trophy-year="${p.val}" role="radio" aria-checked="${active}">${p.label}</button>`;
+    })
+    .join("");
+}
+
+function buildTrophyLeaderboard(tournaments) {
+  const map = new Map();
+
+  for (const t of tournaments) {
+    const winners = t.winners || [];
+    for (let i = 0; i < winners.length; i++) {
+      const w = winners[i];
+      const partner = winners[i === 0 ? 1 : 0];
+      const pid = String(w.id);
+
+      let entry = map.get(pid);
+      if (!entry) {
+        entry = {
+          id: pid,
+          name: w.name || "",
+          nationality: (w.nationality || "").trim().toUpperCase(),
+          is_retired: Boolean(w.is_retired),
+          total: 0,
+          major: 0,
+          finals: 0,
+          p1: 0,
+          p2: 0,
+          latestDate: "",
+          titles: [],
+        };
+        map.set(pid, entry);
+      }
+
+      entry.total += 1;
+      if (t.level === "major") entry.major += 1;
+      else if (t.level === "finals") entry.finals += 1;
+      else if (t.level === "p1") entry.p1 += 1;
+      else if (t.level === "p2") entry.p2 += 1;
+
+      if (t.end_date && t.end_date > entry.latestDate) entry.latestDate = t.end_date;
+
+      entry.titles.push({
+        key: t.key,
+        season: t.season,
+        tournament: t.tournament,
+        level: t.level,
+        end_date: t.end_date || "",
+        partner: partner ? partner.name : "",
+        runners_up: t.runners_up || [],
+        score: t.score || "",
+      });
+    }
+  }
+
+  const list = [...map.values()];
+  for (const entry of list) {
+    entry.titles.sort((a, b) => b.end_date.localeCompare(a.end_date) || b.season - a.season || a.tournament.localeCompare(b.tournament, "es"));
+  }
+
+  list.sort((a, b) =>
+    b.total - a.total ||
+    b.major - a.major ||
+    b.finals - a.finals ||
+    b.p1 - a.p1 ||
+    b.p2 - a.p2 ||
+    b.latestDate.localeCompare(a.latestDate) ||
+    a.name.localeCompare(b.name, "es")
+  );
+
+  let prevSig = "";
+  let currentRank = 0;
+  return list.map((item, idx) => {
+    const sig = `${item.total}|${item.major}|${item.finals}|${item.p1}|${item.p2}`;
+    if (sig !== prevSig) {
+      currentRank = idx + 1;
+      prevSig = sig;
+    }
+    return { ...item, rank: currentRank };
+  });
+}
+
+function renderTrophyCabinetDrawer(player) {
+  const showFilter = player.titles.length > 8;
+  const rowsHtml = player.titles
+    .map((t) => {
+      const runnersText = t.runners_up && t.runners_up.length ? `vs. ${t.runners_up.join(" / ")}` : "";
+      const partnerText = t.partner ? `Con ${t.partner}` : "";
+      const searchBlob = normalize(`${t.tournament} ${t.season} ${t.level} ${t.partner} ${runnersText}`);
+      return `
+        <div class="trophy-item-row" data-trophy-search="${escapeHtml(searchBlob)}">
+          <span class="trophy-year-tag">${escapeHtml(t.season)}</span>
+          <span class="tier-badge tier-${escapeHtml(t.level)}">${escapeHtml(TIER_LABELS[t.level] || t.level)}</span>
+          <div class="trophy-event-col">
+            <span class="trophy-event-name">${escapeHtml(t.tournament)}</span>
+            ${runnersText ? `<span class="trophy-event-sub">${escapeHtml(runnersText)}</span>` : ""}
+          </div>
+          <span class="trophy-partner-col">${escapeHtml(partnerText)}</span>
+          <span class="trophy-score-col">${escapeHtml(t.score || "—")}</span>
+        </div>
+      `;
+    })
+    .join("");
+
+  return `
+    <tr class="trophy-detail-row" data-detail-for="${escapeHtml(player.id)}">
+      <td colspan="${getVisibleColspan("trophies")}">
+        <div class="trophy-cabinet-panel">
+          <div class="trophy-cabinet-header">
+            <span class="trophy-cabinet-subtitle">
+              ${player.total} ${player.total === 1 ? "título" : "títulos"} · ${player.major} Major · ${player.finals} Finals · ${player.p1} P1 · ${player.p2} P2
+            </span>
+            ${
+              showFilter
+                ? `<div class="contributors-search-wrap">
+                     <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                       <circle cx="11" cy="11" r="7"></circle>
+                       <path d="m20 20-3.5-3.5"></path>
+                     </svg>
+                     <input type="search" class="trophy-drawer-filter" placeholder="Filtrar torneo, año o pareja..." autocomplete="off" />
+                   </div>`
+                : ""
+            }
+          </div>
+          <div class="trophy-cabinet-list">
+            ${rowsHtml}
+            <div class="contributors-empty hidden">No se encontraron trofeos con esa búsqueda.</div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+/* ==========================================================================
+   Skeleton Loader
    ========================================================================== */
 function renderSkeletonRows(cols) {
   const rows = [];
-  for (let i = 0; i < 10; i++) {
-    if (cols === 6) {
-      rows.push(`
-        <tr class="skeleton-row" aria-hidden="true">
-          <td class="col-rank"><span class="skel" style="width:32px;height:26px"></span></td>
-          <td><span class="skel" style="width:${55 + (i % 4) * 10}%"></span></td>
-          <td class="col-country"><span class="skel" style="width:58px"></span></td>
-          <td class="col-age"><span class="skel" style="width:28px"></span></td>
-          <td class="col-diff"><span class="skel" style="width:42px"></span></td>
-          <td class="col-points"><span class="skel" style="width:64px"></span></td>
-        </tr>
-      `);
-    } else {
-      rows.push(`
-        <tr class="skeleton-row" aria-hidden="true">
-          <td class="col-rank"><span class="skel" style="width:32px;height:26px"></span></td>
-          <td><span class="skel" style="width:${48 + (i % 4) * 12}%"></span></td>
-          <td class="col-players-count"><span class="skel" style="width:40px"></span></td>
-          <td class="col-leader"><span class="skel" style="width:62%"></span></td>
-          <td class="col-points"><span class="skel" style="width:72px"></span></td>
-        </tr>
-      `);
-    }
+  for (let i = 0; i < 8; i++) {
+    rows.push(`
+      <tr class="skeleton-row" aria-hidden="true">
+        <td class="col-rank"><span class="skel" style="width:32px;height:26px"></span></td>
+        <td colspan="${Math.max(1, cols - 2)}"><span class="skel" style="width:${52 + (i % 4) * 10}%"></span></td>
+        <td class="col-points"><span class="skel" style="width:52px"></span></td>
+      </tr>
+    `);
   }
   els.tbody.innerHTML = rows.join("");
 }
@@ -976,14 +1155,32 @@ function renderSkeletonRows(cols) {
 /* ==========================================================================
    Data Loading
    ========================================================================== */
-async function loadDataset() {
+async function loadCurrentData() {
+  if (state.view === "trophies") {
+    if (!state.trophiesData) {
+      let skeletonTimer = setTimeout(() => renderSkeletonRows(getVisibleColspan("trophies")), 250);
+      try {
+        const resp = await fetch("data/trophies.json");
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        state.trophiesData = await resp.json();
+      } catch {
+        clearTimeout(skeletonTimer);
+        els.metaInfo.textContent = "Error al cargar los trofeos";
+        els.tbody.innerHTML = `<tr><td colspan="${getVisibleColspan("trophies")}" class="status-cell">
+          No se pudo leer <code>data/trophies.json</code>. Ejecuta <code>python scripts/build_premier_seed.py</code> primero.
+        </td></tr>`;
+        return;
+      } finally {
+        clearTimeout(skeletonTimer);
+      }
+    }
+    render();
+    return;
+  }
+
   const key = `${state.type}_${state.category}`;
-
   if (!state.cache[key]) {
-    let skeletonTimer = setTimeout(() => {
-      renderSkeletonRows(state.view === "countries" ? 5 : 6);
-    }, 250);
-
+    let skeletonTimer = setTimeout(() => renderSkeletonRows(getVisibleColspan()), 250);
     try {
       const resp = await fetch(`data/ranking_${key}.json`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1030,12 +1227,29 @@ function syncAllControlsFromState() {
 
   if (state.view === "countries") {
     closeCountryDropdown();
+    els.rankingTypeSegmented.classList.remove("hidden");
+    els.switchersGroup.classList.remove("is-single");
     els.countryFilterField.classList.add("hidden");
+    els.ageFilterField.classList.remove("hidden");
     els.criteriaBar.classList.remove("hidden");
+    els.trophyYearsBar.classList.add("hidden");
     els.search.placeholder = "Buscar país (ej. España, Argentina, IT)...";
-  } else {
+  } else if (state.view === "trophies") {
+    closeAgeDropdown();
+    els.rankingTypeSegmented.classList.add("hidden");
+    els.switchersGroup.classList.add("is-single");
     els.countryFilterField.classList.remove("hidden");
+    els.ageFilterField.classList.add("hidden");
     els.criteriaBar.classList.add("hidden");
+    els.trophyYearsBar.classList.remove("hidden");
+    els.search.placeholder = "Buscar campeón o torneo (ej. Coello, Triay, Madrid)...";
+  } else {
+    els.rankingTypeSegmented.classList.remove("hidden");
+    els.switchersGroup.classList.remove("is-single");
+    els.countryFilterField.classList.remove("hidden");
+    els.ageFilterField.classList.remove("hidden");
+    els.criteriaBar.classList.add("hidden");
+    els.trophyYearsBar.classList.add("hidden");
     els.search.placeholder = "Buscar jugador (ej. Tapia, Triay, Galán)...";
   }
 
@@ -1043,21 +1257,27 @@ function syncAllControlsFromState() {
   updateCountryTrigger();
 }
 
-function updateHeading(dataset) {
-  const typeLabel = state.type === "race" ? "FIP Race" : "FIP Oficial";
+function updateHeading(updatedDate) {
   const catLabel = state.category === "women" ? "Femenino" : "Masculino";
-  const viewPrefix = state.view === "countries"
-    ? '<span class="hide-sm">Ranking por </span>Países'
-    : "Ranking";
-  els.pageHeading.innerHTML = `${viewPrefix} ${typeLabel} · ${catLabel}`;
-  els.metaDate.textContent = dataset.updated_at || "—";
+  if (state.view === "trophies") {
+    const yearSuffix = state.trophyYear === "all" ? "" : ` (${state.trophyYear})`;
+    els.pageHeading.innerHTML = `Trofeos Premier Padel · ${catLabel}${escapeHtml(yearSuffix)}`;
+  } else {
+    const typeLabel = state.type === "race" ? "FIP Race" : "FIP Oficial";
+    const viewPrefix = state.view === "countries"
+      ? '<span class="hide-sm">Ranking por </span>Países'
+      : "Ranking";
+    els.pageHeading.innerHTML = `${viewPrefix} ${typeLabel} · ${catLabel}`;
+  }
+  els.metaDate.textContent = updatedDate || "—";
 }
 
 function renderEmptyRow(view, message) {
   const hasFilters = Boolean(
     state.search.trim() ||
-    (state.view === "players" && state.country) ||
-    state.ageValue !== null
+    ((state.view === "players" || state.view === "trophies") && state.country) ||
+    (state.view !== "trophies" && state.ageValue !== null) ||
+    (state.view === "trophies" && state.trophyYear !== "all")
   );
 
   els.tbody.innerHTML = `
@@ -1085,7 +1305,6 @@ function renderPlayersView(dataset) {
   `;
 
   const q = normalize(state.search.trim());
-
   let filtered = dataset.players.filter((p) => {
     if (!matchesAgeFilter(p)) return false;
     if (q && !normalize(p.name).includes(q)) return false;
@@ -1110,7 +1329,7 @@ function renderPlayersView(dataset) {
   const start = (state.page - 1) * PAGE_SIZE;
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
-  updateHeading(dataset);
+  updateHeading(dataset.updated_at);
   els.metaInfo.textContent = `Actualizado ${dataset.updated_at}`;
   renderPlayersSpotlight(dataset.players, filtered);
   renderActiveChips();
@@ -1157,20 +1376,8 @@ function renderPlayersView(dataset) {
 }
 
 function renderCountriesView(dataset) {
-  const metricHeader =
-    state.countrySort === "top100"
-      ? "Top 100"
-      : state.countrySort === "ranked"
-        ? "En ranking"
-        : "Puntos";
-
-  const metricHeaderDesktop =
-    state.countrySort === "top100"
-      ? "En el Top 100"
-      : state.countrySort === "ranked"
-        ? "En el ranking"
-        : "Puntos totales";
-
+  const metricHeader = state.countrySort === "top100" ? "Top 100" : state.countrySort === "ranked" ? "En ranking" : "Puntos";
+  const metricHeaderDesktop = state.countrySort === "top100" ? "En el Top 100" : state.countrySort === "ranked" ? "En el ranking" : "Puntos totales";
   const secondaryHeader = state.countrySort === "points" ? "Jugadores" : "Puntos totales";
 
   els.thead.innerHTML = `
@@ -1206,7 +1413,7 @@ function renderCountriesView(dataset) {
   const start = (state.page - 1) * PAGE_SIZE;
   const slice = filtered.slice(start, start + PAGE_SIZE);
 
-  updateHeading(dataset);
+  updateHeading(dataset.updated_at);
   els.metaInfo.textContent = `Actualizado ${dataset.updated_at}`;
   renderCountriesSpotlight(filtered, ageFilteredPlayers);
   renderActiveChips();
@@ -1220,10 +1427,7 @@ function renderCountriesView(dataset) {
         const shareText = c.sharePct >= 0.1 ? `${c.sharePct.toFixed(1).replace(".", ",")}%` : "<0,1%";
         const barWidth = Math.max(2, Math.round(c.barPct));
         const leaderHtml = c.bestPlayer
-          ? `<div class="leader-cell">
-               <span class="leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span>
-               <span>${escapeHtml(c.bestPlayer.name)}</span>
-             </div>`
+          ? `<div class="leader-cell"><span class="leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span><span>${escapeHtml(c.bestPlayer.name)}</span></div>`
           : '<span class="diff-flat">—</span>';
 
         const mobileSub =
@@ -1233,17 +1437,10 @@ function renderCountriesView(dataset) {
 
         const secondaryCellHtml = `<span class="players-pill">${c.secondaryVal.toLocaleString("es-ES")}</span>`;
         const mainMetricValue = c.metricVal.toLocaleString("es-ES");
-        const diffHtml =
-          state.countrySort === "points" && c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : "";
+        const diffHtml = state.countrySort === "points" && c.hasPointsDiff ? formatPointsDiff(c.pointsDiff) : "";
 
         const countryRowHtml = `
-      <tr
-        class="country-row ${isExpanded ? "is-expanded" : ""}"
-        data-country-code="${escapeHtml(c.code)}"
-        tabindex="0"
-        aria-expanded="${isExpanded}"
-        title="Haz clic para ${isExpanded ? "ocultar" : "desplegar"} jugadores de ${escapeHtml(c.name)}"
-      >
+      <tr class="country-row ${isExpanded ? "is-expanded" : ""}" data-country-code="${escapeHtml(c.code)}" tabindex="0" aria-expanded="${isExpanded}">
         <td class="col-rank">${formatRankBadge(c.rank)}</td>
         <td>
           <div class="country-main-cell">
@@ -1284,13 +1481,136 @@ function renderCountriesView(dataset) {
   syncUrlFromState();
 }
 
+function renderTrophiesView() {
+  const data = state.trophiesData;
+  if (!data) return;
+
+  renderTrophyYearPills();
+
+  els.thead.innerHTML = `
+    <tr>
+      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Pos.</span><span class="show-sm">#</span>')}</th>
+      <th class="col-name">Jugador</th>
+      <th class="col-tier" ${ariaSortAttr("major")}>${sortHeaderHtml("major", "Major")}</th>
+      <th class="col-tier" ${ariaSortAttr("finals")}>${sortHeaderHtml("finals", "Finals")}</th>
+      <th class="col-tier" ${ariaSortAttr("p1")}>${sortHeaderHtml("p1", "P1")}</th>
+      <th class="col-tier" ${ariaSortAttr("p2")}>${sortHeaderHtml("p2", "P2")}</th>
+      <th class="col-trophy-total" ${ariaSortAttr("total")}>${sortHeaderHtml("total", "Total")}</th>
+    </tr>
+  `;
+
+  const scopedTournaments = data.tournaments.filter((t) => {
+    if (t.category !== state.category) return false;
+    if (state.trophyYear !== "all" && String(t.season) !== state.trophyYear) return false;
+    return true;
+  });
+
+  const allRanked = buildTrophyLeaderboard(scopedTournaments);
+  buildCountriesList(allRanked);
+
+  const q = normalize(state.search.trim());
+  let filtered = allRanked.filter((p) => {
+    if (state.country && p.nationality !== state.country) return false;
+    if (q) {
+      const nameMatch = normalize(p.name).includes(q);
+      const tournamentMatch = p.titles.some((t) => normalize(`${t.tournament} ${t.season}`).includes(q));
+      if (!nameMatch && !tournamentMatch) return false;
+    }
+    return true;
+  });
+
+  if (state.sortBy && state.sortDir) {
+    filtered = [...filtered].sort((a, b) => {
+      let cmp = 0;
+      if (state.sortBy === "ranking") cmp = compareNullableNumber(a.rank, b.rank, state.sortDir);
+      else if (state.sortBy === "major") cmp = compareNullableNumber(a.major, b.major, state.sortDir);
+      else if (state.sortBy === "finals") cmp = compareNullableNumber(a.finals, b.finals, state.sortDir);
+      else if (state.sortBy === "p1") cmp = compareNullableNumber(a.p1, b.p1, state.sortDir);
+      else if (state.sortBy === "p2") cmp = compareNullableNumber(a.p2, b.p2, state.sortDir);
+      else if (state.sortBy === "total") cmp = compareNullableNumber(a.total, b.total, state.sortDir);
+      return cmp !== 0 ? cmp : (a.rank - b.rank);
+    });
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+
+  const start = (state.page - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  updateHeading(data.updated_at);
+  els.metaInfo.textContent = `Actualizado ${data.updated_at}`;
+  renderTrophiesSpotlight(allRanked, scopedTournaments);
+  renderActiveChips();
+
+  if (slice.length === 0) {
+    renderEmptyRow("trophies", "No hay campeones que coincidan con los filtros seleccionados.");
+  } else {
+    els.tbody.innerHTML = slice
+      .map((p) => {
+        const isExpanded = state.expandedTrophyPlayers.has(p.id);
+        const mobileChips = [
+          p.major > 0 ? `<span class="mobile-tier-chip tier-major">${p.major} MJ</span>` : "",
+          p.finals > 0 ? `<span class="mobile-tier-chip tier-finals">${p.finals} FN</span>` : "",
+          p.p1 > 0 ? `<span class="mobile-tier-chip tier-p1">${p.p1} P1</span>` : "",
+          p.p2 > 0 ? `<span class="mobile-tier-chip tier-p2">${p.p2} P2</span>` : "",
+        ].filter(Boolean).join("");
+
+        const rowHtml = `
+      <tr class="trophy-row ${isExpanded ? "is-expanded" : ""}" data-trophy-player-id="${escapeHtml(p.id)}" tabindex="0" aria-expanded="${isExpanded}">
+        <td class="col-rank">${formatRankBadge(p.rank)}</td>
+        <td>
+          <div class="trophy-player-cell">
+            <svg class="expand-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            </svg>
+            <div class="trophy-player-stack">
+              <div class="trophy-player-line">
+                ${p.nationality ? flagImgHtml(p.nationality, "flag-sm") : ""}
+                <span class="player-name">${escapeHtml(p.name)}</span>
+                ${p.is_retired ? '<span class="retired-tag">Retirado</span>' : ""}
+              </div>
+              <div class="mobile-tier-chips">${mobileChips}</div>
+            </div>
+          </div>
+        </td>
+        <td class="col-tier">${formatTierCount(p.major, "major")}</td>
+        <td class="col-tier">${formatTierCount(p.finals, "finals")}</td>
+        <td class="col-tier">${formatTierCount(p.p1, "p1")}</td>
+        <td class="col-tier">${formatTierCount(p.p2, "p2")}</td>
+        <td class="col-trophy-total">
+          <span class="trophy-total-pill">${p.total}</span>
+        </td>
+      </tr>
+    `;
+
+        return isExpanded ? rowHtml + renderTrophyCabinetDrawer(p) : rowHtml;
+      })
+      .join("");
+  }
+
+  renderPagination(totalPages);
+  syncUrlFromState();
+}
+
 function toggleCountryExpand(code) {
   if (state.expandedCountries.has(code)) state.expandedCountries.delete(code);
   else state.expandedCountries.add(code);
   render();
 }
 
+function toggleTrophyPlayerExpand(pid) {
+  if (state.expandedTrophyPlayers.has(pid)) state.expandedTrophyPlayers.delete(pid);
+  else state.expandedTrophyPlayers.add(pid);
+  render();
+}
+
 function render() {
+  if (state.view === "trophies") {
+    renderTrophiesView();
+    return;
+  }
+
   const key = `${state.type}_${state.category}`;
   const dataset = state.cache[key];
   if (!dataset) return;
@@ -1307,16 +1627,13 @@ function render() {
    ========================================================================== */
 els.themeToggle.addEventListener("click", toggleTheme);
 
-/* Spotlight mobile gallery scroll & dot clicks */
 els.spotlightGrid.addEventListener("scroll", syncSpotlightDots, { passive: true });
 els.spotlightDots.addEventListener("click", (e) => {
   const dot = e.target.closest(".spotlight-dot");
   if (!dot) return;
   const idx = Number(dot.dataset.spotIdx);
   const cards = els.spotlightGrid.querySelectorAll(".spotlight-card");
-  if (cards[idx]) {
-    cards[idx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }
+  if (cards[idx]) cards[idx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
 });
 
 document.querySelectorAll(".view-tab").forEach((tab) => {
@@ -1330,8 +1647,9 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
     state.sortDir = null;
     state.page = 1;
     state.expandedCountries.clear();
+    state.expandedTrophyPlayers.clear();
     syncAllControlsFromState();
-    render();
+    loadCurrentData();
   });
 });
 
@@ -1349,6 +1667,17 @@ document.querySelectorAll(".criteria-pill[data-country-sort]").forEach((btn) => 
   });
 });
 
+els.trophyYearsPills.addEventListener("click", (e) => {
+  const btn = e.target.closest(".year-pill[data-trophy-year]");
+  if (!btn) return;
+  const nextYear = btn.dataset.trophyYear;
+  if (nextYear === state.trophyYear) return;
+  state.trophyYear = nextYear;
+  state.page = 1;
+  state.expandedTrophyPlayers.clear();
+  render();
+});
+
 document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
   btn.addEventListener("click", () => {
     if (btn.dataset.type === state.type) return;
@@ -1356,7 +1685,7 @@ document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
     state.page = 1;
     state.expandedCountries.clear();
     syncAllControlsFromState();
-    loadDataset();
+    loadCurrentData();
   });
 });
 
@@ -1366,8 +1695,9 @@ document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
     state.category = btn.dataset.category;
     state.page = 1;
     state.expandedCountries.clear();
+    state.expandedTrophyPlayers.clear();
     syncAllControlsFromState();
-    loadDataset();
+    loadCurrentData();
   });
 });
 
@@ -1377,7 +1707,6 @@ els.search.addEventListener("input", (e) => {
   render();
 });
 
-/* Active Chips & Empty Reset */
 els.activeChips.addEventListener("click", (e) => {
   if (e.target.id === "chips-clear-all") {
     resetAllFilters();
@@ -1395,56 +1724,82 @@ els.activeChips.addEventListener("click", (e) => {
     selectCountry("");
   } else if (chipKey === "age") {
     clearAgeFilter();
+  } else if (chipKey === "year") {
+    state.trophyYear = "all";
+    state.page = 1;
+    state.expandedTrophyPlayers.clear();
+    render();
   }
 });
 
-/* Column Sort Click */
 els.thead.addEventListener("click", (e) => {
   const btn = e.target.closest(".sort-btn[data-sort-col]");
   if (!btn) return;
   toggleColumnSort(btn.dataset.sortCol);
 });
 
-/* Table Body Interactions */
 els.tbody.addEventListener("click", (e) => {
   if (e.target.closest("[data-empty-reset]")) {
     resetAllFilters();
     return;
   }
-  if (state.view !== "countries") return;
-  const row = e.target.closest("tr.country-row");
-  if (!row) return;
-  const code = row.dataset.countryCode;
-  if (code) toggleCountryExpand(code);
+  if (state.view === "countries") {
+    const row = e.target.closest("tr.country-row");
+    if (row && row.dataset.countryCode) toggleCountryExpand(row.dataset.countryCode);
+    return;
+  }
+  if (state.view === "trophies") {
+    const row = e.target.closest("tr.trophy-row");
+    if (row && row.dataset.trophyPlayerId) toggleTrophyPlayerExpand(row.dataset.trophyPlayerId);
+  }
 });
 
 els.tbody.addEventListener("keydown", (e) => {
-  if (state.view !== "countries") return;
   if (e.key !== "Enter" && e.key !== " ") return;
-  const row = e.target.closest("tr.country-row");
-  if (!row) return;
-  e.preventDefault();
-  const code = row.dataset.countryCode;
-  if (code) toggleCountryExpand(code);
+  if (state.view === "countries") {
+    const row = e.target.closest("tr.country-row");
+    if (!row || !row.dataset.countryCode) return;
+    e.preventDefault();
+    toggleCountryExpand(row.dataset.countryCode);
+  } else if (state.view === "trophies") {
+    const row = e.target.closest("tr.trophy-row");
+    if (!row || !row.dataset.trophyPlayerId) return;
+    e.preventDefault();
+    toggleTrophyPlayerExpand(row.dataset.trophyPlayerId);
+  }
 });
 
 els.tbody.addEventListener("input", (e) => {
-  if (!e.target.matches(".contributors-filter")) return;
-  const panel = e.target.closest(".contributors-panel");
-  if (!panel) return;
+  if (e.target.matches(".contributors-filter")) {
+    const panel = e.target.closest(".contributors-panel");
+    if (!panel) return;
+    const q = normalize(e.target.value.trim());
+    const rows = panel.querySelectorAll(".contributor-row");
+    let visibleCount = 0;
+    rows.forEach((row) => {
+      const match = !q || (row.dataset.playerName || "").includes(q);
+      row.classList.toggle("hidden", !match);
+      if (match) visibleCount++;
+    });
+    const emptyEl = panel.querySelector(".contributors-empty");
+    if (emptyEl) emptyEl.classList.toggle("hidden", visibleCount > 0);
+    return;
+  }
 
-  const q = normalize(e.target.value.trim());
-  const rows = panel.querySelectorAll(".contributor-row");
-  let visibleCount = 0;
-
-  rows.forEach((row) => {
-    const match = !q || (row.dataset.playerName || "").includes(q);
-    row.classList.toggle("hidden", !match);
-    if (match) visibleCount++;
-  });
-
-  const emptyEl = panel.querySelector(".contributors-empty");
-  if (emptyEl) emptyEl.classList.toggle("hidden", visibleCount > 0);
+  if (e.target.matches(".trophy-drawer-filter")) {
+    const panel = e.target.closest(".trophy-cabinet-panel");
+    if (!panel) return;
+    const q = normalize(e.target.value.trim());
+    const rows = panel.querySelectorAll(".trophy-item-row");
+    let visibleCount = 0;
+    rows.forEach((row) => {
+      const match = !q || (row.dataset.trophySearch || "").includes(q);
+      row.classList.toggle("hidden", !match);
+      if (match) visibleCount++;
+    });
+    const emptyEl = panel.querySelector(".contributors-empty");
+    if (emptyEl) emptyEl.classList.toggle("hidden", visibleCount > 0);
+  }
 });
 
 /* Age Filter Events */
@@ -1452,9 +1807,7 @@ els.ageTrigger.addEventListener("click", () => {
   if (state.ageOpen) closeAgeDropdown();
   else openAgeDropdown();
 });
-
 els.ageClear.addEventListener("click", clearAgeFilter);
-
 document.querySelectorAll(".age-preset-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     state.ageOp = btn.dataset.presetOp;
@@ -1463,7 +1816,6 @@ document.querySelectorAll(".age-preset-btn").forEach((btn) => {
     closeAgeDropdown();
   });
 });
-
 document.querySelectorAll(".age-op-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     state.ageOp = btn.dataset.ageOp;
@@ -1471,9 +1823,7 @@ document.querySelectorAll(".age-op-btn").forEach((btn) => {
     if (state.ageValue !== null) applyAgeFilterFromInput();
   });
 });
-
 els.ageInput.addEventListener("input", applyAgeFilterFromInput);
-
 els.ageInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -1484,7 +1834,6 @@ els.ageInput.addEventListener("keydown", (e) => {
     els.ageTrigger.focus();
   }
 });
-
 els.ageResetBtn.addEventListener("click", clearAgeFilter);
 els.ageCloseBtn.addEventListener("click", () => {
   applyAgeFilterFromInput();
@@ -1496,22 +1845,18 @@ els.countryTrigger.addEventListener("click", () => {
   if (state.countryOpen) closeCountryDropdown();
   else openCountryDropdown();
 });
-
 els.countryClear.addEventListener("click", () => selectCountry(""));
-
 els.countrySearch.addEventListener("input", (e) => {
   state.countryQuery = e.target.value;
   state.highlightedIndex = 0;
   renderCountryOptions();
 });
-
 els.countrySearch.addEventListener("keydown", (e) => {
   const options = els.countryOptions.querySelectorAll(".country-option");
   if (!options.length) {
     if (e.key === "Escape") closeCountryDropdown();
     return;
   }
-
   if (e.key === "ArrowDown") {
     e.preventDefault();
     state.highlightedIndex = (state.highlightedIndex + 1) % options.length;
@@ -1531,7 +1876,6 @@ els.countrySearch.addEventListener("keydown", (e) => {
     els.countryTrigger.focus();
   }
 });
-
 els.countryOptions.addEventListener("click", (e) => {
   const li = e.target.closest(".country-option");
   if (li) selectCountry(li.dataset.code || "");
@@ -1539,34 +1883,25 @@ els.countryOptions.addEventListener("click", (e) => {
 
 /* Global Outside Click & Breakpoint Sync */
 document.addEventListener("click", (e) => {
-  if (state.countryOpen && !els.countryPicker.contains(e.target)) {
-    closeCountryDropdown();
-  }
-  if (state.ageOpen && !els.agePicker.contains(e.target)) {
-    closeAgeDropdown();
-  }
+  if (state.countryOpen && !els.countryPicker.contains(e.target)) closeCountryDropdown();
+  if (state.ageOpen && !els.agePicker.contains(e.target)) closeAgeDropdown();
 });
 
 const handleViewportChange = () => {
-  if (state.cache[`${state.type}_${state.category}`]) {
+  if (state.view === "trophies" ? state.trophiesData : state.cache[`${state.type}_${state.category}`]) {
     render();
   }
 };
-if (mobileMediaQuery.addEventListener) {
-  mobileMediaQuery.addEventListener("change", handleViewportChange);
-} else if (mobileMediaQuery.addListener) {
-  mobileMediaQuery.addListener(handleViewportChange);
-}
+if (mobileMediaQuery.addEventListener) mobileMediaQuery.addEventListener("change", handleViewportChange);
+else if (mobileMediaQuery.addListener) mobileMediaQuery.addListener(handleViewportChange);
 
 /* Pagination Events */
 els.prev.addEventListener("click", () => goToPage(state.page - 1));
 els.next.addEventListener("click", () => goToPage(state.page + 1));
-
 els.pageNumbers.addEventListener("click", (e) => {
   const btn = e.target.closest(".page-num-btn");
   if (btn) goToPage(btn.dataset.page);
 });
-
 els.pageJumpForm.addEventListener("submit", (e) => {
   e.preventDefault();
   goToPage(els.pageJumpInput.value);
@@ -1575,4 +1910,4 @@ els.pageJumpForm.addEventListener("submit", (e) => {
 /* Init */
 readStateFromUrl();
 syncAllControlsFromState();
-loadDataset();
+loadCurrentData();
