@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PadelRankings · Rankings de Pádel Profesional</title>
+  <title>PadelRankings · Rankings y Trofeos de Pádel Profesional</title>
   <script>
     (function () {
       try {
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -38,7 +38,7 @@
         <span class="brand-name">PadelRankings</span>
       </a>
 
-      <nav class="view-tabs" role="tablist" aria-label="Secciones del ranking">
+      <nav class="view-tabs" role="tablist" aria-label="Secciones de PadelRankings">
         <button type="button" class="view-tab active" role="tab" aria-selected="true" data-view="players">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -55,6 +55,17 @@
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
           <span><span class="hide-sm">Ranking por </span>Países</span>
+        </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="trophies">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+          </svg>
+          <span>Trofeos</span>
         </button>
       </nav>
 
@@ -108,8 +119,8 @@
     <!-- Unified Filter Module -->
     <section class="filters-module" aria-label="Controles y filtros">
       <div class="filters-row-top">
-        <div class="switchers-group">
-          <div class="segmented" role="group" aria-label="Tipo de ranking">
+        <div class="switchers-group" id="switchers-group">
+          <div class="segmented" id="ranking-type-segmented" role="group" aria-label="Tipo de ranking">
             <button type="button" class="seg-btn active" data-type="official">FIP Oficial</button>
             <button type="button" class="seg-btn" data-type="race">FIP Race</button>
           </div>
@@ -134,9 +145,9 @@
           />
         </div>
 
-        <div class="filters-secondary">
+        <div class="filters-secondary" id="filters-secondary">
           <div class="filters-secondary-inner">
-            <!-- Country searchable picker (Players view) -->
+            <!-- Country searchable picker (Players + Trophies views) -->
             <div class="filter-field" id="country-filter-field">
               <div class="country-picker" id="country-picker">
                 <div class="picker-shell" id="country-shell">
@@ -235,7 +246,7 @@
         </div>
       </div>
 
-      <!-- Countries Criteria Bar (horizontal above table) -->
+      <!-- Countries Criteria Bar -->
       <div id="countries-criteria-bar" class="criteria-bar hidden" aria-label="Criterio de ordenación por países">
         <div class="criteria-pills" role="radiogroup" aria-label="Ordenar países por">
           <button type="button" class="criteria-pill active" data-country-sort="points" role="radio" aria-checked="true">
@@ -248,6 +259,11 @@
             <span class="hide-sm">Jugadores en el ranking</span><span class="show-sm">En ranking</span>
           </button>
         </div>
+      </div>
+
+      <!-- Trophies Year Filter Bar -->
+      <div id="trophy-years-bar" class="criteria-bar hidden" aria-label="Filtrar trofeos por temporada">
+        <div id="trophy-years-pills" class="trophy-years-pills" role="radiogroup" aria-label="Temporada de Premier Padel"></div>
       </div>
 
       <!-- Active Filter Chips -->
@@ -295,6 +311,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
