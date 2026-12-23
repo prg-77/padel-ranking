@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PadelRankings · Rankings y Trofeos de Pádel Profesional</title>
+  <title>PadelRankings · Professional Padel Rankings &amp; Trophies</title>
   <script>
     (function () {
       try {
@@ -20,14 +20,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
   <header class="header">
     <div class="container header-bar">
-      <a href="./" class="brand" aria-label="PadelRankings inicio">
+      <a href="./" class="brand" aria-label="PadelRankings home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 28 28" fill="none">
             <rect width="28" height="28" rx="8" fill="currentColor" class="brand-mark-bg" />
@@ -38,7 +38,7 @@
         <span class="brand-name">PadelRankings</span>
       </a>
 
-      <nav class="view-tabs" role="tablist" aria-label="Secciones de PadelRankings">
+      <nav class="view-tabs" role="tablist" aria-label="PadelRankings sections">
         <button type="button" class="view-tab active" role="tab" aria-selected="true" data-view="players">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -46,7 +46,7 @@
             <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span>Jugadores</span>
+          <span>Players</span>
         </button>
         <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="countries">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -54,7 +54,7 @@
             <path d="M2 12h20"></path>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
-          <span><span class="hide-sm">Ranking por </span>Países</span>
+          <span><span class="hide-sm">Country Rankings</span><span class="show-sm">Countries</span></span>
         </button>
         <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="trophies">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -65,13 +65,13 @@
             <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
             <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
           </svg>
-          <span>Trofeos</span>
+          <span>Trophies</span>
         </button>
       </nav>
 
       <div class="header-actions">
-        <span id="meta-date" class="meta-chip" title="Fecha de la última actualización">—</span>
-        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Cambiar tema de color" title="Cambiar modo claro/oscuro">
+        <span id="meta-date" class="meta-chip" title="Last updated date">—</span>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle light/dark mode">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
@@ -86,47 +86,47 @@
 
   <main class="container main-content">
     <section class="page-intro">
-      <h1 id="page-heading">Ranking FIP Oficial · Masculino</h1>
-      <p id="meta-info" class="meta-line">Cargando datos...</p>
+      <h1 id="page-heading">FIP Official Ranking · Men</h1>
+      <p id="meta-info" class="meta-line">Loading data...</p>
     </section>
 
     <!-- 3 Spotlight Summary Cards (Swipeable gallery on mobile) -->
-    <section class="spotlight-wrap" aria-label="Resumen destacado">
+    <section class="spotlight-wrap" aria-label="Key highlights">
       <div id="spotlight-grid" class="spotlight-grid">
         <article class="spotlight-card">
-          <span class="spotlight-label" id="spot-1-label">Líder #1</span>
+          <span class="spotlight-label" id="spot-1-label">World #1</span>
           <div class="spotlight-value" id="spot-1-value">—</div>
-          <div class="spotlight-sub" id="spot-1-sub">Cargando...</div>
+          <div class="spotlight-sub" id="spot-1-sub">Loading...</div>
         </article>
         <article class="spotlight-card">
-          <span class="spotlight-label" id="spot-2-label">Destacado</span>
+          <span class="spotlight-label" id="spot-2-label">Highlight</span>
           <div class="spotlight-value" id="spot-2-value">—</div>
-          <div class="spotlight-sub" id="spot-2-sub">Cargando...</div>
+          <div class="spotlight-sub" id="spot-2-sub">Loading...</div>
         </article>
         <article class="spotlight-card">
-          <span class="spotlight-label" id="spot-3-label">Muestra actual</span>
+          <span class="spotlight-label" id="spot-3-label">Overview</span>
           <div class="spotlight-value" id="spot-3-value">—</div>
-          <div class="spotlight-sub" id="spot-3-sub">Cargando...</div>
+          <div class="spotlight-sub" id="spot-3-sub">Loading...</div>
         </article>
       </div>
-      <div id="spotlight-dots" class="spotlight-dots show-sm" aria-label="Indicadores de resumen">
-        <button type="button" class="spotlight-dot active" data-spot-idx="0" aria-label="Tarjeta 1"></button>
-        <button type="button" class="spotlight-dot" data-spot-idx="1" aria-label="Tarjeta 2"></button>
-        <button type="button" class="spotlight-dot" data-spot-idx="2" aria-label="Tarjeta 3"></button>
+      <div id="spotlight-dots" class="spotlight-dots show-sm" aria-label="Summary cards indicators">
+        <button type="button" class="spotlight-dot active" data-spot-idx="0" aria-label="Card 1"></button>
+        <button type="button" class="spotlight-dot" data-spot-idx="1" aria-label="Card 2"></button>
+        <button type="button" class="spotlight-dot" data-spot-idx="2" aria-label="Card 3"></button>
       </div>
     </section>
 
     <!-- Unified Filter Module -->
-    <section class="filters-module" aria-label="Controles y filtros">
+    <section class="filters-module" aria-label="Controls and filters">
       <div class="filters-row-top">
         <div class="switchers-group" id="switchers-group">
-          <div class="segmented" id="ranking-type-segmented" role="group" aria-label="Tipo de ranking">
-            <button type="button" class="seg-btn active" data-type="official">FIP Oficial</button>
+          <div class="segmented" id="ranking-type-segmented" role="group" aria-label="Ranking type">
+            <button type="button" class="seg-btn active" data-type="official">FIP Official</button>
             <button type="button" class="seg-btn" data-type="race">FIP Race</button>
           </div>
-          <div class="segmented" role="group" aria-label="Categoría">
-            <button type="button" class="seg-btn active" data-category="men">Masculino</button>
-            <button type="button" class="seg-btn" data-category="women">Femenino</button>
+          <div class="segmented" role="group" aria-label="Category">
+            <button type="button" class="seg-btn active" data-category="men">Men</button>
+            <button type="button" class="seg-btn" data-category="women">Women</button>
           </div>
         </div>
       </div>
@@ -140,7 +140,7 @@
           <input
             id="search-input"
             type="search"
-            placeholder="Buscar jugador (ej. Tapia, Triay, Galán)..."
+            placeholder="Search player (e.g. Tapia, Triay, Galán)..."
             autocomplete="off"
           />
         </div>
@@ -158,7 +158,7 @@
                     aria-haspopup="listbox"
                     aria-expanded="false"
                   >
-                    <span id="country-trigger-label" class="picker-trigger-label">Todos los países</span>
+                    <span id="country-trigger-label" class="picker-trigger-label">All countries</span>
                     <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                       <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
                     </svg>
@@ -167,12 +167,12 @@
                     type="button"
                     id="country-clear"
                     class="picker-clear hidden"
-                    title="Limpiar país"
-                    aria-label="Limpiar filtro de país"
+                    title="Clear country"
+                    aria-label="Clear country filter"
                   >&times;</button>
                 </div>
 
-                <div id="country-dropdown" class="picker-dropdown hidden" role="dialog" aria-label="Seleccionar país">
+                <div id="country-dropdown" class="picker-dropdown hidden" role="dialog" aria-label="Select country">
                   <div class="picker-search-wrap">
                     <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                       <circle cx="11" cy="11" r="7"></circle>
@@ -181,7 +181,7 @@
                     <input
                       id="country-search"
                       type="text"
-                      placeholder="Escribe un país (ej. España, AR)..."
+                      placeholder="Type a country (e.g. Spain, AR)..."
                       autocomplete="off"
                     />
                   </div>
@@ -201,7 +201,7 @@
                     aria-haspopup="dialog"
                     aria-expanded="false"
                   >
-                    <span id="age-trigger-label" class="picker-trigger-label">Edad</span>
+                    <span id="age-trigger-label" class="picker-trigger-label">Age</span>
                     <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                       <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
                     </svg>
@@ -210,19 +210,19 @@
                     type="button"
                     id="age-clear"
                     class="picker-clear hidden"
-                    title="Quitar filtro de edad"
-                    aria-label="Quitar filtro de edad"
+                    title="Clear age filter"
+                    aria-label="Clear age filter"
                   >&times;</button>
                 </div>
 
-                <div id="age-dropdown" class="picker-dropdown age-dropdown hidden" role="dialog" aria-label="Filtrar por edad">
-                  <div class="age-presets" aria-label="Atajos de edad">
-                    <button type="button" class="age-preset-btn" data-preset-op="<" data-preset-val="21">Sub-21</button>
-                    <button type="button" class="age-preset-btn" data-preset-op="<" data-preset-val="23">Sub-23</button>
-                    <button type="button" class="age-preset-btn" data-preset-op=">" data-preset-val="30">&gt; 30</button>
+                <div id="age-dropdown" class="picker-dropdown age-dropdown hidden" role="dialog" aria-label="Filter by age">
+                  <div class="age-presets" aria-label="Age presets">
+                    <button type="button" class="age-preset-btn" data-preset-op="<" data-preset-val="21">U21</button>
+                    <button type="button" class="age-preset-btn" data-preset-op="<" data-preset-val="23">U23</button>
+                    <button type="button" class="age-preset-btn" data-preset-op=">" data-preset-val="35">&gt; 35</button>
                   </div>
                   <div class="age-controls-row">
-                    <div class="age-op-group" role="group" aria-label="Comparador de edad">
+                    <div class="age-op-group" role="group" aria-label="Age comparison operator">
                       <button type="button" class="age-op-btn active" data-age-op="<" aria-pressed="true">&lt;</button>
                       <button type="button" class="age-op-btn" data-age-op=">" aria-pressed="false">&gt;</button>
                     </div>
@@ -231,13 +231,13 @@
                       type="number"
                       min="10"
                       max="90"
-                      placeholder="Ej. 23"
-                      aria-label="Edad"
+                      placeholder="e.g. 23"
+                      aria-label="Age"
                     />
                   </div>
                   <div class="age-actions-row">
-                    <button type="button" id="age-reset-btn" class="age-action-btn secondary">Limpiar</button>
-                    <button type="button" id="age-close-btn" class="age-action-btn primary">Aplicar</button>
+                    <button type="button" id="age-reset-btn" class="age-action-btn secondary">Clear</button>
+                    <button type="button" id="age-close-btn" class="age-action-btn primary">Apply</button>
                   </div>
                 </div>
               </div>
@@ -247,27 +247,27 @@
       </div>
 
       <!-- Countries Criteria Bar -->
-      <div id="countries-criteria-bar" class="criteria-bar hidden" aria-label="Criterio de ordenación por países">
-        <div class="criteria-pills" role="radiogroup" aria-label="Ordenar países por">
+      <div id="countries-criteria-bar" class="criteria-bar hidden" aria-label="Country sorting criteria">
+        <div class="criteria-pills" role="radiogroup" aria-label="Sort countries by">
           <button type="button" class="criteria-pill active" data-country-sort="points" role="radio" aria-checked="true">
-            <span class="hide-sm">Puntos totales</span><span class="show-sm">Puntos</span>
+            <span class="hide-sm">Total Points</span><span class="show-sm">Points</span>
           </button>
           <button type="button" class="criteria-pill" data-country-sort="top100" role="radio" aria-checked="false">
-            <span class="hide-sm">Jugadores en el Top 100</span><span class="show-sm">Top 100</span>
+            <span class="hide-sm">Players in Top 100</span><span class="show-sm">Top 100</span>
           </button>
           <button type="button" class="criteria-pill" data-country-sort="ranked" role="radio" aria-checked="false">
-            <span class="hide-sm">Jugadores en el ranking</span><span class="show-sm">En ranking</span>
+            <span class="hide-sm">Ranked Players</span><span class="show-sm">Ranked</span>
           </button>
         </div>
       </div>
 
       <!-- Trophies Year Filter Bar -->
-      <div id="trophy-years-bar" class="criteria-bar hidden" aria-label="Filtrar trofeos por temporada">
-        <div id="trophy-years-pills" class="trophy-years-pills" role="radiogroup" aria-label="Temporada de Premier Padel"></div>
+      <div id="trophy-years-bar" class="criteria-bar hidden" aria-label="Filter trophies by season">
+        <div id="trophy-years-pills" class="trophy-years-pills" role="radiogroup" aria-label="Premier Padel season"></div>
       </div>
 
       <!-- Active Filter Chips -->
-      <div id="active-chips" class="active-chips hidden" aria-label="Filtros activos"></div>
+      <div id="active-chips" class="active-chips hidden" aria-label="Active filters"></div>
     </section>
 
     <!-- Main Data Table -->
@@ -276,29 +276,29 @@
         <table id="ranking-table">
           <thead id="table-head">
             <tr>
-              <th class="col-rank"><span class="hide-sm">Ranking</span><span class="show-sm">#</span></th>
-              <th class="col-name">Nombre</th>
-              <th class="col-country">Nacionalidad</th>
-              <th class="col-age">Edad</th>
-              <th class="col-diff">Variación</th>
-              <th class="col-points">Puntos</th>
+              <th class="col-rank"><span class="hide-sm">Rank</span><span class="show-sm">#</span></th>
+              <th class="col-name">Name</th>
+              <th class="col-country">Nationality</th>
+              <th class="col-age">Age</th>
+              <th class="col-diff">Change</th>
+              <th class="col-points">Points</th>
             </tr>
           </thead>
           <tbody id="ranking-body">
-            <tr><td colspan="6" class="status-cell">Cargando ranking...</td></tr>
+            <tr><td colspan="6" class="status-cell">Loading ranking...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <!-- Pagination -->
-    <nav class="pagination" aria-label="Paginación">
-      <button type="button" id="prev-page" class="page-btn" aria-label="Página anterior" disabled>&larr;<span class="hide-sm"> Anterior</span></button>
+    <nav class="pagination" aria-label="Pagination">
+      <button type="button" id="prev-page" class="page-btn" aria-label="Previous page" disabled>&larr;<span class="hide-sm"> Previous</span></button>
       <div id="page-numbers" class="page-numbers"></div>
-      <button type="button" id="next-page" class="page-btn" aria-label="Página siguiente" disabled><span class="hide-sm">Siguiente </span>&rarr;</button>
-      <form id="page-jump-form" class="page-jump" aria-label="Ir a página">
-        <label for="page-jump-input" class="hide-sm">Ir a</label>
-        <input id="page-jump-input" type="number" min="1" value="1" placeholder="Ir" aria-label="Ir al número de página" />
+      <button type="button" id="next-page" class="page-btn" aria-label="Next page" disabled><span class="hide-sm">Next </span>&rarr;</button>
+      <form id="page-jump-form" class="page-jump" aria-label="Go to page">
+        <label for="page-jump-input" class="hide-sm">Go to</label>
+        <input id="page-jump-input" type="number" min="1" value="1" placeholder="Go" aria-label="Go to page number" />
       </form>
     </nav>
   </main>
@@ -306,11 +306,11 @@
   <footer class="footer">
     <div class="container">
       <p>
-        Plataforma independiente no afiliada ni respaldada por la Federación Internacional de Pádel (FIP) ni por Premier Padel.
+        Independent platform not affiliated with or endorsed by the International Padel Federation (FIP) or Premier Padel.
       </p>
     </div>
   </footer>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
