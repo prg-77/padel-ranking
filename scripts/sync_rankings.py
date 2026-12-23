@@ -6,16 +6,33 @@ import sqlite3
 import sys
 import time
 from pathlib import Path
+
 import requests
 
-API_RANKINGS_URL = "https://padelapi.org/api/rankings"
-API_PLAYERS_URL = "https://padelapi.org/api/players"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_premier_seed import (
+    SEED_PATH,
+    canonical_tournament_slug,
+    export_trophies_json,
+    init_trophies_schema,
+    load_seed_into_db,
+)
+
+API_BASE_URL = "https://padelapi.org/api"
+API_RANKINGS_URL = f"{API_BASE_URL}/rankings"
+API_PLAYERS_URL = f"{API_BASE_URL}/players"
+API_TOURNAMENTS_URL = f"{API_BASE_URL}/tournaments"
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "padel.db"
 OUT_DIR = BASE_DIR / "docs" / "data"
 
 RANKING_TYPES = ("official", "race")
 CATEGORIES = ("men", "women")
+PREMIER_LEVELS = ("major", "finals", "p1", "p2")
+VALID_FINAL_STATUSES = ("finished", "retired", "walkover")
+FREE_WINDOW_DAYS = 165  # Margen seguro dentro de la ventana gratuita de 6 meses
+SEED_COMPLETE_THROUGH_SEASON = 2026
 MIN_INTERVAL_SEC = 6.5  # Límite Free: 10 req/min -> margen seguro
 
 _last_request_ts = 0.0
@@ -48,7 +65,7 @@ def load_api_token() -> str:
     sys.exit(1)
 
 
-def throttled_get(url: str, token: str, params: dict) -> dict:
+def throttled_get(url: str, token: str, params: dict | None = None) -> dict:
     global _last_request_ts
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
@@ -58,7 +75,13 @@ def throttled_get(url: str, token: str, params: dict) -> dict:
             time.sleep(MIN_INTERVAL_SEC - elapsed)
 
         _last_request_ts = time.monotonic()
-        resp = requests.get(url, headers=headers, params=params, timeout=25)
+        resp = requests.get(
+            url,
+            headers=headers,
+            params=params or {},
+            timeout=25,
+            allow_redirects=True,
+        )
 
         if resp.status_code == 429:
             wait = int(resp.headers.get("Retry-After", "60"))
@@ -84,7 +107,8 @@ def init_db(conn: sqlite3.Connection) -> None:
             nationality TEXT,
             side TEXT,
             age INTEGER,
-            birthdate TEXT
+            birthdate TEXT,
+            is_retired INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE TABLE IF NOT EXISTS ranking_snapshots (
@@ -109,6 +133,10 @@ def init_db(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE players ADD COLUMN age INTEGER")
     if "birthdate" not in existing_cols:
         conn.execute("ALTER TABLE players ADD COLUMN birthdate TEXT")
+    if "is_retired" not in existing_cols:
+        conn.execute("ALTER TABLE players ADD COLUMN is_retired INTEGER NOT NULL DEFAULT 0")
+
+    init_trophies_schema(conn)
 
 
 def parse_age(raw_age, raw_birthdate) -> int | None:
@@ -153,7 +181,13 @@ def extract_age_fields(record: dict) -> tuple[int | None, str | None]:
     return age, (str(birthdate)[:10] if birthdate else None)
 
 
-def fetch_paginated(url: str, token: str, base_params: dict, label: str, max_pages: int | None = None) -> list[dict]:
+def fetch_paginated(
+    url: str,
+    token: str,
+    base_params: dict,
+    label: str,
+    max_pages: int | None = None,
+) -> list[dict]:
     items: list[dict] = []
     page = 1
 
@@ -203,15 +237,16 @@ def save_snapshot(
                 ages_found += 1
 
             conn.execute("""
-                INSERT INTO players (id, name, short_name, category, nationality, side, age, birthdate)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO players (id, name, short_name, category, nationality, side, age, birthdate, is_retired)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name,
                     short_name = excluded.short_name,
                     nationality = excluded.nationality,
                     side = excluded.side,
                     age = COALESCE(excluded.age, players.age),
-                    birthdate = COALESCE(excluded.birthdate, players.birthdate)
+                    birthdate = COALESCE(excluded.birthdate, players.birthdate),
+                    is_retired = 0
             """, (
                 int(r["id"]),
                 r.get("name") or "",
@@ -239,12 +274,16 @@ def save_snapshot(
     return ages_found
 
 
-def enrich_ages_from_players_endpoint(conn: sqlite3.Connection, token: str, max_pages: int | None = None) -> None:
-    missing = conn.execute("SELECT COUNT(*) FROM players WHERE age IS NULL").fetchone()[0]
+def enrich_ages_from_players_endpoint(
+    conn: sqlite3.Connection,
+    token: str,
+    max_pages: int | None = None,
+) -> None:
+    missing = conn.execute("SELECT COUNT(*) FROM players WHERE id > 0 AND age IS NULL").fetchone()[0]
     if missing == 0:
         return
 
-    print(f"Faltan edades en {missing} jugadores. Consultando /api/players para completarlas...")
+    print(f"Faltan edades en {missing} jugadores activos. Consultando /api/players...")
     try:
         rows = fetch_paginated(API_PLAYERS_URL, token, {}, "players", max_pages=max_pages)
     except requests.RequestException as exc:
@@ -347,13 +386,264 @@ def export_latest_json(
     print(f"-> Exportado {out_file.relative_to(BASE_DIR)} ({len(rows)} jugadores, fecha {latest_date})")
 
 
+# ==============================================================================
+# SINCRONIZACIÓN SEMANAL AUTOMÁTICA DE TROFEOS PREMIER PADEL (PLAN GRATUITO)
+# ==============================================================================
+def format_match_score(raw_score, winner_side: str, status: str) -> str:
+    if status == "walkover":
+        return "W.O."
+
+    formatted = ""
+    if isinstance(raw_score, list):
+        loser_side = "team_2" if winner_side == "team_1" else "team_1"
+        parts = []
+        for s in raw_score:
+            if isinstance(s, dict):
+                w_val = s.get(winner_side)
+                l_val = s.get(loser_side)
+                if w_val is not None and l_val is not None:
+                    parts.append(f"{w_val}-{l_val}")
+            elif isinstance(s, str) and s.strip():
+                parts.append(s.strip())
+        formatted = " / ".join(parts)
+    elif isinstance(raw_score, str):
+        formatted = raw_score.strip()
+
+    if status == "retired" and "(ret)" not in formatted.lower():
+        formatted = f"{formatted} (ret)".strip()
+    return formatted
+
+
+def find_existing_title_key(
+    conn: sqlite3.Connection,
+    tkey: str,
+    match_id: int | None,
+    season: int,
+    level: str,
+    category: str,
+    end_date: str,
+) -> str | None:
+    if match_id is not None:
+        row = conn.execute(
+            "SELECT tournament_key FROM premier_titles WHERE padelapi_match_id = ?",
+            (match_id,),
+        ).fetchone()
+        if row:
+            return row[0]
+
+    row = conn.execute(
+        "SELECT tournament_key FROM premier_titles WHERE tournament_key = ?",
+        (tkey,),
+    ).fetchone()
+    if row:
+        return row[0]
+
+    if end_date:
+        try:
+            target = datetime.date.fromisoformat(end_date[:10])
+            candidates = conn.execute(
+                """
+                SELECT tournament_key, end_date
+                FROM premier_titles
+                WHERE season = ? AND level = ? AND category = ?
+                """,
+                (season, level, category),
+            ).fetchall()
+            for ckey, cdate in candidates:
+                if not cdate:
+                    continue
+                delta = abs((target - datetime.date.fromisoformat(cdate[:10])).days)
+                if delta <= 7:
+                    return ckey
+        except ValueError:
+            pass
+
+    return None
+
+
+def ensure_seed_linked(conn: sqlite3.Connection) -> None:
+    if not SEED_PATH.exists():
+        return
+    existing_count = conn.execute("SELECT COUNT(*) FROM premier_titles").fetchone()[0]
+    unlinked_active = conn.execute(
+        """
+        SELECT COUNT(*) FROM premier_title_winners w
+        JOIN players p ON p.id = w.player_id
+        WHERE w.player_id < 0 AND p.is_retired = 0
+        """
+    ).fetchone()[0]
+    has_active_players = conn.execute("SELECT COUNT(*) FROM players WHERE id > 0").fetchone()[0] > 0
+
+    if existing_count == 0 or (unlinked_active > 0 and has_active_players):
+        seed_records = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+        load_seed_into_db(conn, seed_records)
+
+
+def sync_recent_premier_titles(conn: sqlite3.Connection, token: str) -> None:
+    ensure_seed_linked(conn)
+
+    today = datetime.date.today()
+    after_date = (today - datetime.timedelta(days=FREE_WINDOW_DAYS)).isoformat()
+    print(f"Sincronizando finales recientes de Premier Padel desde {after_date}...")
+
+    try:
+        tournaments = fetch_paginated(
+            API_TOURNAMENTS_URL,
+            token,
+            {"level": ",".join(PREMIER_LEVELS), "after_date": after_date},
+            "tournaments(premier)",
+        )
+    except requests.RequestException as exc:
+        print(f"  [Aviso] No se pudo consultar /api/tournaments ({exc}). Se conserva el palmarés actual.")
+        return
+
+    inserted = 0
+    enriched = 0
+
+    for t in tournaments:
+        level = (t.get("level") or "").strip().lower()
+        fmt = (t.get("format") or "pairs").strip().lower()
+        t_status = (t.get("status") or "").strip().lower()
+        tid = t.get("id")
+        tname = (t.get("name") or "").strip()
+        start_date = (t.get("start_date") or "")[:10]
+        end_date = (t.get("end_date") or start_date)[:10]
+
+        if level not in PREMIER_LEVELS or fmt != "pairs" or not tid or not end_date:
+            continue
+        if t_status in ("cancelled", "postponed", "pending", "scheduled"):
+            continue
+        if end_date > today.isoformat() and t_status != "finished":
+            continue
+
+        try:
+            season = int(end_date[:4])
+        except ValueError:
+            continue
+
+        linked_cats = conn.execute(
+            "SELECT COUNT(*) FROM premier_titles WHERE padelapi_tournament_id = ?",
+            (int(tid),),
+        ).fetchone()[0]
+        if linked_cats >= 2:
+            continue
+
+        try:
+            finals = fetch_paginated(
+                f"{API_TOURNAMENTS_URL}/{int(tid)}/matches",
+                token,
+                {"round": 1, "draw": "main"},
+                f"tournament/{tid}/finals",
+            )
+        except requests.RequestException as exc:
+            print(f"  [Aviso] Fallo al leer finales del torneo {tid} ({tname}): {exc}")
+            continue
+
+        slug = canonical_tournament_slug(tname, level)
+
+        with conn:
+            for m in finals:
+                category = (m.get("category") or "").strip().lower()
+                m_status = (m.get("status") or "").strip().lower()
+                winner_side = (m.get("winner") or "").strip().lower()
+                match_id = int(m["id"]) if m.get("id") is not None else None
+                played_at = (m.get("played_at") or end_date)[:10]
+
+                if category not in CATEGORIES:
+                    continue
+                if m_status not in VALID_FINAL_STATUSES:
+                    continue
+                if winner_side not in ("team_1", "team_2"):
+                    continue
+
+                players_obj = m.get("players") or {}
+                loser_side = "team_2" if winner_side == "team_1" else "team_1"
+                win_pair = players_obj.get(winner_side) or []
+                lose_pair = players_obj.get(loser_side) or []
+                if len(win_pair) != 2:
+                    continue
+
+                tkey = f"{season}-{slug}-{category}"
+                existing_key = find_existing_title_key(
+                    conn, tkey, match_id, season, level, category, played_at or end_date
+                )
+
+                if existing_key:
+                    conn.execute(
+                        """
+                        UPDATE premier_titles
+                        SET padelapi_tournament_id = COALESCE(padelapi_tournament_id, ?),
+                            padelapi_match_id = COALESCE(padelapi_match_id, ?)
+                        WHERE tournament_key = ?
+                        """,
+                        (int(tid), match_id, existing_key),
+                    )
+                    enriched += 1
+                    continue
+
+                if season <= SEED_COMPLETE_THROUGH_SEASON:
+                    print(f"  [Omitido] Torneo {season} '{tname}' ({category}) no emparejado con semilla cerrada.")
+                    continue
+
+                score_str = format_match_score(m.get("score"), winner_side, m_status)
+                runners_names = [p.get("name") or "" for p in lose_pair if p.get("name")]
+
+                conn.execute(
+                    """
+                    INSERT INTO premier_titles (
+                        tournament_key, season, tournament, level, category,
+                        start_date, end_date, score, status, source,
+                        padelapi_tournament_id, padelapi_match_id, runners_up_json
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'padelapi', ?, ?, ?)
+                    """,
+                    (
+                        tkey, season, tname, level, category,
+                        start_date, played_at or end_date, score_str, m_status,
+                        int(tid), match_id, json.dumps(runners_names, ensure_ascii=False),
+                    ),
+                )
+
+                for slot, p in enumerate(win_pair, start=1):
+                    if p.get("id") is None:
+                        continue
+                    pid = int(p["id"])
+                    pname = (p.get("name") or "").strip()
+                    pnat = (p.get("nationality") or "").strip().upper()
+                    conn.execute(
+                        """
+                        INSERT INTO players (id, name, short_name, category, nationality, side, is_retired)
+                        VALUES (?, ?, ?, ?, ?, ?, 0)
+                        ON CONFLICT(id) DO UPDATE SET
+                            name = excluded.name,
+                            short_name = COALESCE(excluded.short_name, players.short_name),
+                            nationality = COALESCE(excluded.nationality, players.nationality)
+                        """,
+                        (pid, pname, p.get("short_name"), category, pnat, p.get("side")),
+                    )
+                    conn.execute(
+                        """
+                        INSERT OR REPLACE INTO premier_title_winners
+                        (tournament_key, player_id, slot, player_name, nationality)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (tkey, pid, slot, pname, pnat),
+                    )
+
+                inserted += 1
+                print(
+                    f"  [+] Nuevo título añadido: {season} {tname} ({level.upper()}, {category}) -> "
+                    f"{', '.join(p.get('name', '') for p in win_pair)}"
+                )
+
+    print(f"-> Sync Trofeos completado: {inserted} nuevos títulos añadidos, {enriched} registros semilla enlazados a Padel API.")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sincroniza rankings FIP desde Padel API.")
-    parser.add_argument(
-        "--test",
-        action="store_true",
-        help="Descarga solo la primera página (Top 50) de cada tabla para probar rápido.",
-    )
+    parser = argparse.ArgumentParser(description="Sincroniza rankings FIP y trofeos Premier Padel desde Padel API.")
+    parser.add_argument("--test", action="store_true", help="Descarga solo página 1 (Top 50) de rankings.")
+    parser.add_argument("--skip-trophies", action="store_true", help="Omite la sincronización de trofeos.")
+    parser.add_argument("--only-trophies", action="store_true", help="Sincroniza y exporta solo trofeos.")
     args = parser.parse_args()
 
     token = load_api_token()
@@ -363,27 +653,30 @@ def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     init_db(conn)
 
-    total_ages_from_rankings = 0
-    for ranking_type in RANKING_TYPES:
-        for category in CATEGORIES:
-            print(f"Sincronizando {ranking_type} / {category}...")
-            rows = fetch_paginated(
-                API_RANKINGS_URL,
-                token,
-                {"type": ranking_type, "category": category},
-                f"{ranking_type}/{category}",
-                max_pages=max_pages,
-            )
-            if rows and total_ages_from_rankings == 0:
-                print(f"  Campos devueltos por /api/rankings: {sorted(rows[0].keys())}")
-            total_ages_from_rankings += save_snapshot(conn, rows, ranking_type, category)
+    if not args.only_trophies:
+        total_ages_from_rankings = 0
+        for ranking_type in RANKING_TYPES:
+            for category in CATEGORIES:
+                print(f"Sincronizando {ranking_type} / {category}...")
+                rows = fetch_paginated(
+                    API_RANKINGS_URL,
+                    token,
+                    {"type": ranking_type, "category": category},
+                    f"{ranking_type}/{category}",
+                    max_pages=max_pages,
+                )
+                total_ages_from_rankings += save_snapshot(conn, rows, ranking_type, category)
 
-    if total_ages_from_rankings == 0:
-        enrich_ages_from_players_endpoint(conn, token, max_pages=max_pages)
+        if total_ages_from_rankings == 0:
+            enrich_ages_from_players_endpoint(conn, token, max_pages=max_pages)
 
-    for ranking_type in RANKING_TYPES:
-        for category in CATEGORIES:
-            export_latest_json(conn, ranking_type, category)
+        for ranking_type in RANKING_TYPES:
+            for category in CATEGORIES:
+                export_latest_json(conn, ranking_type, category)
+
+    if not args.skip_trophies:
+        sync_recent_premier_titles(conn, token)
+        export_trophies_json(conn)
 
     conn.close()
     print("Listo.")
