@@ -10,12 +10,14 @@
     "winners": [
       {
         "name": "Martín Di Nenno",
+        "match_name": "Martín Di Nenno",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paquito Navarro",
+        "match_name": "Francisco Navarro",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -40,12 +42,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -70,12 +74,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -100,12 +106,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -130,12 +138,14 @@
     "winners": [
       {
         "name": "Franco Stupaczuk",
+        "match_name": "Franco Stupaczuk",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Pablo Lima",
+        "match_name": "Pablo Lima",
         "nationality": "BR",
         "is_retired": true,
         "fallback_id": -1001
@@ -160,12 +170,14 @@
     "winners": [
       {
         "name": "Franco Stupaczuk",
+        "match_name": "Franco Stupaczuk",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Pablo Lima",
+        "match_name": "Pablo Lima",
         "nationality": "BR",
         "is_retired": true,
         "fallback_id": -1001
@@ -190,12 +202,14 @@
     "winners": [
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Fernando Belasteguín",
+        "match_name": "Fernando Belasteguín",
         "nationality": "AR",
         "is_retired": true,
         "fallback_id": -1002
@@ -220,12 +234,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -250,12 +266,14 @@
     "winners": [
       {
         "name": "Franco Stupaczuk",
+        "match_name": "Franco Stupaczuk",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Martín Di Nenno",
+        "match_name": "Martín Di Nenno",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -280,12 +298,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -310,12 +330,14 @@
     "winners": [
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Marta Ortega",
+        "match_name": "Marta Ortega Gallego",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -340,12 +362,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -370,12 +394,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -400,12 +426,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -430,12 +458,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -460,12 +490,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -490,12 +522,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -520,12 +554,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -550,12 +586,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -580,12 +618,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -610,12 +650,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -640,12 +682,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -670,12 +714,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -700,12 +746,14 @@
     "winners": [
       {
         "name": "Claudia Jensen",
+        "match_name": "Claudia Jensen",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Jessica Castelló",
+        "match_name": "Jessica Castelló López",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -730,12 +778,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -760,12 +810,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -790,12 +842,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -820,12 +874,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -850,12 +906,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -880,12 +938,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -910,12 +970,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -940,12 +1002,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -970,12 +1034,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -1000,12 +1066,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1030,12 +1098,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1060,12 +1130,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1090,12 +1162,14 @@
     "winners": [
       {
         "name": "Coki Nieto",
+        "match_name": "Jorge Nieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Jon Sanz",
+        "match_name": "Jon Sanz",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1120,12 +1194,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1150,12 +1226,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -1180,12 +1258,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1210,12 +1290,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -1240,12 +1322,14 @@
     "winners": [
       {
         "name": "Marta Ortega",
+        "match_name": "Marta Ortega Gallego",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Sofia Araújo",
+        "match_name": "Sofia Araújo",
         "nationality": "PT",
         "is_retired": false,
         "fallback_id": null
@@ -1270,12 +1354,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1300,12 +1386,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1330,12 +1418,14 @@
     "winners": [
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Martín Di Nenno",
+        "match_name": "Martín Di Nenno",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -1360,12 +1450,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1390,12 +1482,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1420,12 +1514,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1450,12 +1546,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1480,12 +1578,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1510,12 +1610,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1540,12 +1642,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1570,12 +1674,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1600,12 +1706,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1630,12 +1738,14 @@
     "winners": [
       {
         "name": "Franco Stupaczuk",
+        "match_name": "Franco Stupaczuk",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Mike Yanguas",
+        "match_name": "Miguel Yanguas",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1660,12 +1770,14 @@
     "winners": [
       {
         "name": "Marta Ortega",
+        "match_name": "Marta Ortega Gallego",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Sofia Araújo",
+        "match_name": "Sofia Araújo",
         "nationality": "PT",
         "is_retired": false,
         "fallback_id": null
@@ -1690,12 +1802,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1720,12 +1834,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -1750,12 +1866,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1780,12 +1898,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1810,12 +1930,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1840,12 +1962,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1870,12 +1994,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1900,12 +2026,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1930,12 +2058,14 @@
     "winners": [
       {
         "name": "Coki Nieto",
+        "match_name": "Jorge Nieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Jon Sanz",
+        "match_name": "Jon Sanz",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1960,12 +2090,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -1990,12 +2122,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2020,12 +2154,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2050,12 +2186,14 @@
     "winners": [
       {
         "name": "Francisco Cabeza",
+        "match_name": "Francisco Cabeza Teres",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Diego García",
+        "match_name": "Diego García García",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2080,12 +2218,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2110,12 +2250,14 @@
     "winners": [
       {
         "name": "Franco Stupaczuk",
+        "match_name": "Franco Stupaczuk",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2140,12 +2282,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2170,12 +2314,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -2200,12 +2346,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2230,12 +2378,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -2260,12 +2410,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2290,12 +2442,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2320,12 +2474,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2350,12 +2506,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2380,12 +2538,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -2410,12 +2570,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2440,12 +2602,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2470,12 +2634,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2500,12 +2666,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -2530,12 +2698,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2560,12 +2730,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2590,12 +2762,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2620,12 +2794,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2650,12 +2826,14 @@
     "winners": [
       {
         "name": "Andrea Ustero",
+        "match_name": "Andrea Ustero Prieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Sofia Araújo",
+        "match_name": "Sofia Araújo",
         "nationality": "PT",
         "is_retired": false,
         "fallback_id": null
@@ -2680,12 +2858,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2710,12 +2890,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2740,12 +2922,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2770,12 +2954,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2800,12 +2986,14 @@
     "winners": [
       {
         "name": "Leandro Augsburger",
+        "match_name": "Leandro Augsburger",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Martín Di Nenno",
+        "match_name": "Martín Di Nenno",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -2830,12 +3018,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2860,12 +3050,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2890,12 +3082,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2920,12 +3114,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -2950,12 +3146,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -2980,12 +3178,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3010,12 +3210,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3040,12 +3242,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3070,12 +3274,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3100,12 +3306,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3130,12 +3338,14 @@
     "winners": [
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3160,12 +3370,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3190,12 +3402,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3220,12 +3434,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3250,12 +3466,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3280,12 +3498,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3310,12 +3530,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3340,12 +3562,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3370,12 +3594,14 @@
     "winners": [
       {
         "name": "Andrea Ustero",
+        "match_name": "Andrea Ustero Prieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3400,12 +3626,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3430,12 +3658,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3460,12 +3690,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3490,12 +3722,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3520,12 +3754,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3550,12 +3786,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3580,12 +3818,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3610,12 +3850,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3640,12 +3882,14 @@
     "winners": [
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Leandro Augsburger",
+        "match_name": "Leandro Augsburger",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3670,12 +3914,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3700,12 +3946,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3730,12 +3978,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3760,12 +4010,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -3790,12 +4042,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3820,12 +4074,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3850,12 +4106,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3880,12 +4138,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3910,12 +4170,14 @@
     "winners": [
       {
         "name": "Andrea Ustero",
+        "match_name": "Andrea Ustero Prieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3940,12 +4202,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -3970,12 +4234,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4000,12 +4266,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4030,12 +4298,14 @@
     "winners": [
       {
         "name": "Claudia Jensen",
+        "match_name": "Claudia Jensen",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Tamara Icardo",
+        "match_name": "Tamara Icardo Alcorisa",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4060,12 +4330,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4090,12 +4362,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4120,12 +4394,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -4150,12 +4426,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4180,12 +4458,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4210,12 +4490,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Martina Calvo",
+        "match_name": "Martina Calvo Santamaría",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4240,12 +4522,14 @@
     "winners": [
       {
         "name": "Alejandro Galán",
+        "match_name": "Alejandro Galán",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Federico Chingotto",
+        "match_name": "Federico Chingotto",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -4270,12 +4554,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4300,12 +4586,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4330,12 +4618,14 @@
     "winners": [
       {
         "name": "Andrea Ustero",
+        "match_name": "Andrea Ustero Prieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4360,12 +4650,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4390,12 +4682,14 @@
     "winners": [
       {
         "name": "Andrea Ustero",
+        "match_name": "Andrea Ustero Prieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4420,12 +4714,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4450,12 +4746,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Martina Calvo",
+        "match_name": "Martina Calvo Santamaría",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4480,12 +4778,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4510,12 +4810,14 @@
     "winners": [
       {
         "name": "Andrea Ustero",
+        "match_name": "Andrea Ustero Prieto",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Ariana Sánchez",
+        "match_name": "Ariana Sánchez Fallada",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4540,12 +4842,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4570,12 +4874,14 @@
     "winners": [
       {
         "name": "Delfina Brea",
+        "match_name": "Delfina Brea Senesi",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Gemma Triay",
+        "match_name": "Gemma Triay Pons",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4600,12 +4906,14 @@
     "winners": [
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Leandro Augsburger",
+        "match_name": "Leandro Augsburger",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -4630,12 +4938,14 @@
     "winners": [
       {
         "name": "Claudia Fernández",
+        "match_name": "Claudia Fernández Sánchez",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Martina Calvo",
+        "match_name": "Martina Calvo Santamaría",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4660,12 +4970,14 @@
     "winners": [
       {
         "name": "Agustín Tapia",
+        "match_name": "Agustín Tapia",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Arturo Coello",
+        "match_name": "Arturo Coello",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4690,12 +5002,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
@@ -4720,12 +5034,14 @@
     "winners": [
       {
         "name": "Juan Lebrón",
+        "match_name": "Juan Lebrón",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Leandro Augsburger",
+        "match_name": "Leandro Augsburger",
         "nationality": "AR",
         "is_retired": false,
         "fallback_id": null
@@ -4750,12 +5066,14 @@
     "winners": [
       {
         "name": "Bea González",
+        "match_name": "Beatriz González Fernández",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
       },
       {
         "name": "Paula Josemaría",
+        "match_name": "Paula Josemaría Martín",
         "nationality": "ES",
         "is_retired": false,
         "fallback_id": null
