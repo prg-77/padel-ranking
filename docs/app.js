@@ -92,6 +92,13 @@ const TIER_LABELS = {
   p2: "P2",
 };
 
+const TIER_SHORT_LABELS = {
+  major: "MJ",
+  finals: "FN",
+  p1: "P1",
+  p2: "P2",
+};
+
 /* ==========================================================================
    Helpers & Formatting
    ========================================================================== */
@@ -1118,10 +1125,12 @@ function renderTrophyCabinetDrawer(player) {
       const partnerFull = t.partner ? `With ${t.partner}` : "";
       const partnerCompact = t.partner ? `w/ ${formatCompactName(t.partner)}` : "";
       const searchBlob = normalize(`${t.tournament} ${t.season} ${t.level} ${t.partner} ${runnersFull}`);
+      const fullTier = TIER_LABELS[t.level] || t.level;
+      const shortTier = TIER_SHORT_LABELS[t.level] || fullTier;
       return `
         <div class="trophy-item-row" data-trophy-search="${escapeHtml(searchBlob)}">
           <span class="trophy-year-tag">${escapeHtml(t.season)}</span>
-          <span class="tier-badge tier-${escapeHtml(t.level)}">${escapeHtml(TIER_LABELS[t.level] || t.level)}</span>
+          <span class="tier-badge tier-${escapeHtml(t.level)}"><span class="hide-sm">${escapeHtml(fullTier)}</span><span class="show-sm">${escapeHtml(shortTier)}</span></span>
           <div class="trophy-event-col">
             <span class="trophy-event-name" title="${escapeHtml(t.tournament)}">${escapeHtml(t.tournament)}</span>
             ${runnersFull ? `<span class="trophy-event-sub hide-sm">${escapeHtml(runnersFull)}</span>` : ""}
@@ -1265,7 +1274,7 @@ function syncAllControlsFromState() {
     els.ageFilterField.classList.remove("hidden");
     els.criteriaBar.classList.remove("hidden");
     els.trophyYearsBar.classList.add("hidden");
-    els.search.placeholder = "Search country (e.g. Spain, Argentina, IT)...";
+    els.search.placeholder = "Search countries...";
   } else if (state.view === "trophies") {
     closeAgeDropdown();
     els.rankingTypeSegmented.classList.add("hidden");
@@ -1274,7 +1283,7 @@ function syncAllControlsFromState() {
     els.ageFilterField.classList.add("hidden");
     els.criteriaBar.classList.add("hidden");
     els.trophyYearsBar.classList.remove("hidden");
-    els.search.placeholder = "Search champion or tournament (e.g. Coello, Triay, Madrid)...";
+    els.search.placeholder = "Search champion or tournament...";
   } else {
     els.rankingTypeSegmented.classList.remove("hidden");
     els.switchersGroup.classList.remove("is-single");
@@ -1282,7 +1291,7 @@ function syncAllControlsFromState() {
     els.ageFilterField.classList.remove("hidden");
     els.criteriaBar.classList.add("hidden");
     els.trophyYearsBar.classList.add("hidden");
-    els.search.placeholder = "Search player (e.g. Tapia, Triay, Galán)...";
+    els.search.placeholder = "Search players...";
   }
 
   updateAgeTrigger();
@@ -1297,7 +1306,7 @@ function updateHeading(updatedDate) {
   } else {
     const typeLabel = state.type === "race" ? "FIP Race" : "FIP Official";
     if (state.view === "countries") {
-      els.pageHeading.innerHTML = `<span class="hide-sm">Country Rankings · </span><span class="show-sm">Countries · </span>${typeLabel} · ${catLabel}`;
+      els.pageHeading.innerHTML = `<span class="hide-sm">Countries Ranking · </span><span class="show-sm">Countries · </span>${typeLabel} · ${catLabel}`;
     } else {
       els.pageHeading.innerHTML = `${typeLabel} Ranking · ${catLabel}`;
     }
@@ -1463,10 +1472,17 @@ function renderCountriesView(dataset) {
           ? `<div class="leader-cell"><span class="leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span><span>${escapeHtml(c.bestPlayer.name)}</span></div>`
           : '<span class="diff-flat">—</span>';
 
-        const mobileSub =
+        const mobileCountText =
           state.countrySort === "points"
-            ? `${c.rankedCount.toLocaleString("en-US")} pl.${c.bestPlayer ? ` · #${c.bestPlayer.ranking} ${c.bestPlayer.name}` : ""}`
-            : `${c.totalPoints.toLocaleString("en-US")} pts${c.bestPlayer ? ` · #${c.bestPlayer.ranking} ${c.bestPlayer.name}` : ""}`;
+            ? `${c.rankedCount.toLocaleString("en-US")} pl.`
+            : `${c.totalPoints.toLocaleString("en-US")} pts`;
+
+        const mobileLeaderHtml = c.bestPlayer
+          ? `<div class="mobile-country-leader show-sm">
+               <span class="mobile-leader-rank">#${escapeHtml(c.bestPlayer.ranking)}</span>
+               <span class="mobile-leader-name">${escapeHtml(c.bestPlayer.name)}</span>
+             </div>`
+          : "";
 
         const secondaryCellHtml = `<span class="players-pill">${c.secondaryVal.toLocaleString("en-US")}</span>`;
         const mainMetricValue = c.metricVal.toLocaleString("en-US");
@@ -1480,13 +1496,15 @@ function renderCountriesView(dataset) {
             <svg class="expand-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
             </svg>
-            ${flagImgHtml(c.code, "flag-lg")}
+            ${flagImgHtml(c.code, "flag-lg hide-sm")}
             <div class="country-main-stack">
               <div class="country-main-text">
+                ${flagImgHtml(c.code, "flag-sm show-sm")}
                 <span class="country-main-name">${escapeHtml(c.name)}</span>
                 <span class="country-code-tag">${escapeHtml(c.code)}</span>
+                <span class="mobile-country-count show-sm">· ${escapeHtml(mobileCountText)}</span>
               </div>
-              <span class="mobile-meta mobile-meta-country">${escapeHtml(mobileSub)}</span>
+              ${mobileLeaderHtml}
             </div>
           </div>
         </td>
