@@ -908,7 +908,6 @@ function toggleTrophyTier(val) {
     state.page = 1;
     state.expandedTrophyPlayers.clear();
     renderTierOptions();
-    closeTierDropdown();
     render();
     return;
   }
@@ -2244,11 +2243,18 @@ els.tierTrigger.addEventListener("click", () => {
 });
 els.tierClear.addEventListener("click", clearTrophyTiers);
 els.tierOptions.addEventListener("click", (e) => {
+  e.stopPropagation();
   const li = e.target.closest(".country-option[data-tier-val]");
   if (li) toggleTrophyTier(li.dataset.tierVal || "all");
 });
-els.tierResetBtn.addEventListener("click", clearTrophyTiers);
-els.tierCloseBtn.addEventListener("click", closeTierDropdown);
+els.tierResetBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  clearTrophyTiers();
+});
+els.tierCloseBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  closeTierDropdown();
+});
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
@@ -2261,12 +2267,20 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function isEventInside(container, event) {
+  if (!container) return false;
+  if (typeof event.composedPath === "function" && event.composedPath().includes(container)) {
+    return true;
+  }
+  return container.contains(event.target);
+}
+
 /* Global Outside Click & Breakpoint Sync */
 document.addEventListener("click", (e) => {
-  if (state.countryOpen && !els.countryPicker.contains(e.target)) closeCountryDropdown();
-  if (state.ageOpen && !els.agePicker.contains(e.target)) closeAgeDropdown();
-  if (state.yearOpen && !els.yearPicker.contains(e.target)) closeYearDropdown();
-  if (state.tierOpen && !els.tierPicker.contains(e.target)) closeTierDropdown();
+  if (state.countryOpen && !isEventInside(els.countryPicker, e)) closeCountryDropdown();
+  if (state.ageOpen && !isEventInside(els.agePicker, e)) closeAgeDropdown();
+  if (state.yearOpen && !isEventInside(els.yearPicker, e)) closeYearDropdown();
+  if (state.tierOpen && !isEventInside(els.tierPicker, e)) closeTierDropdown();
 });
 
 const handleViewportChange = () => {
