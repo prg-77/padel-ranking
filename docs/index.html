@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PadelRankings · Professional Padel Rankings &amp; Trophies</title>
+  <title>PadelRankings · Professional Padel Rankings, Trophies &amp; Earnings</title>
   <script>
     (function () {
       try {
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -46,7 +46,7 @@
             <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span>FIP Players<span class="hide-sm"> Ranking</span></span>
+          <span><span class="hide-sm">FIP </span>Players<span class="hide-md"> Ranking</span></span>
         </button>
         <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="countries">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -54,7 +54,7 @@
             <path d="M2 12h20"></path>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
-          <span>Countries<span class="hide-sm"> Ranking</span></span>
+          <span>Countries<span class="hide-md"> Ranking</span></span>
         </button>
         <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="trophies">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -65,7 +65,15 @@
             <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
             <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
           </svg>
-          <span>Trophies<span class="hide-sm"> Ranking</span></span>
+          <span>Trophies<span class="hide-md"> Ranking</span></span>
+        </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="earnings">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 10h12"></path>
+            <path d="M4 14h9"></path>
+            <path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"></path>
+          </svg>
+          <span>Earnings<span class="hide-md"> Ranking</span></span>
         </button>
       </nav>
 
@@ -372,6 +380,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>
