@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -146,7 +146,7 @@
         </div>
 
         <div class="filters-secondary" id="filters-secondary">
-          <div class="filters-secondary-inner">
+          <div class="filters-secondary-inner" id="filters-secondary-inner">
             <!-- Country searchable picker (Players + Trophies views) -->
             <div class="filter-field" id="country-filter-field">
               <div class="country-picker" id="country-picker">
@@ -242,6 +242,72 @@
                 </div>
               </div>
             </div>
+
+            <!-- Year filter picker (Trophies view) -->
+            <div class="filter-field hidden" id="year-filter-field">
+              <div class="year-picker" id="year-picker">
+                <div class="picker-shell" id="year-shell">
+                  <button
+                    type="button"
+                    id="year-trigger"
+                    class="picker-trigger"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                  >
+                    <span id="year-trigger-label" class="picker-trigger-label"><span class="hide-sm">All years</span><span class="show-sm">Year</span></span>
+                    <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    id="year-clear"
+                    class="picker-clear hidden"
+                    title="Clear year filter"
+                    aria-label="Clear year filter"
+                  >&times;</button>
+                </div>
+
+                <div id="year-dropdown" class="picker-dropdown year-dropdown hidden" role="dialog" aria-label="Select year">
+                  <ul id="year-options" class="picker-options" role="listbox"></ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trophy type filter picker (Trophies view) -->
+            <div class="filter-field hidden" id="tier-filter-field">
+              <div class="tier-picker" id="tier-picker">
+                <div class="picker-shell" id="tier-shell">
+                  <button
+                    type="button"
+                    id="tier-trigger"
+                    class="picker-trigger"
+                    aria-haspopup="dialog"
+                    aria-expanded="false"
+                  >
+                    <span id="tier-trigger-label" class="picker-trigger-label"><span class="hide-sm">All types</span><span class="show-sm">Type</span></span>
+                    <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    id="tier-clear"
+                    class="picker-clear hidden"
+                    title="Clear trophy type filter"
+                    aria-label="Clear trophy type filter"
+                  >&times;</button>
+                </div>
+
+                <div id="tier-dropdown" class="picker-dropdown tier-dropdown hidden" role="dialog" aria-label="Select trophy types">
+                  <ul id="tier-options" class="picker-options tier-options" role="listbox" aria-multiselectable="true"></ul>
+                  <div class="tier-actions-row">
+                    <button type="button" id="tier-reset-btn" class="age-action-btn secondary">Clear</button>
+                    <button type="button" id="tier-close-btn" class="age-action-btn primary">Apply</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -259,11 +325,6 @@
             <span class="hide-sm">Ranked Players</span><span class="show-sm">Ranked</span>
           </button>
         </div>
-      </div>
-
-      <!-- Trophies Year Filter Bar -->
-      <div id="trophy-years-bar" class="criteria-bar hidden" aria-label="Filter trophies by season">
-        <div id="trophy-years-pills" class="trophy-years-pills" role="radiogroup" aria-label="Premier Padel season"></div>
       </div>
 
       <!-- Active Filter Chips -->
@@ -311,6 +372,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
