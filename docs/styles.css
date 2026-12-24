@@ -1,6 +1,6 @@
 /* ==========================================================================
    PadelRankings Design System · Dual Theme (Court Night + Daylight Editorial)
-   WCAG 2.1 / 2.2 AA & AAA Verified Tokens · v22
+   WCAG 2.1 / 2.2 AA & AAA Verified Tokens · v23
    ========================================================================== */
 
 :root,
@@ -850,6 +850,14 @@ body {
 .country-option.is-selected .tier-option-check {
   background: var(--accent);
   border-color: var(--accent);
+}
+
+.tier-options .tier-badge {
+  width: 72px;
+  height: 24px;
+  padding: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tier-option-divider {
@@ -2265,11 +2273,17 @@ thead th.col-trophy-total {
   .trophy-year-tag {
     font-size: 0.74rem;
   }
-  .tier-badge {
+  .trophy-item-row .tier-badge {
     width: 32px;
     height: 20px;
     padding: 0;
     font-size: 0.64rem;
+  }
+  .tier-options .tier-badge {
+    width: 70px;
+    height: 22px;
+    padding: 0;
+    font-size: 0.68rem;
   }
   .trophy-event-name {
     font-size: 0.82rem;
