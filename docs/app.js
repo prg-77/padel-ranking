@@ -7,6 +7,7 @@ const state = {
   type: "official", // "official" | "race"
   category: "men", // "men" | "women"
   trophyYear: "all", // "all" | "2026" | "2025" | ...
+  trophyTiers: new Set(), // empty = all types; subset of "major" | "finals" | "p1" | "p2"
   search: "",
   country: "",
   ageOp: "<", // "<" | ">"
@@ -21,6 +22,8 @@ const state = {
   countryQuery: "",
   countryOpen: false,
   ageOpen: false,
+  yearOpen: false,
+  tierOpen: false,
   highlightedIndex: 0,
   expandedCountries: new Set(),
   expandedTrophyPlayers: new Set(),
@@ -46,11 +49,12 @@ const els = {
   rankingTypeSegmented: document.getElementById("ranking-type-segmented"),
   search: document.getElementById("search-input"),
   filtersSecondary: document.getElementById("filters-secondary"),
+  filtersSecondaryInner: document.getElementById("filters-secondary-inner"),
   countryFilterField: document.getElementById("country-filter-field"),
   ageFilterField: document.getElementById("age-filter-field"),
+  yearFilterField: document.getElementById("year-filter-field"),
+  tierFilterField: document.getElementById("tier-filter-field"),
   criteriaBar: document.getElementById("countries-criteria-bar"),
-  trophyYearsBar: document.getElementById("trophy-years-bar"),
-  trophyYearsPills: document.getElementById("trophy-years-pills"),
   activeChips: document.getElementById("active-chips"),
   countryPicker: document.getElementById("country-picker"),
   countryShell: document.getElementById("country-shell"),
@@ -69,6 +73,22 @@ const els = {
   ageInput: document.getElementById("age-input"),
   ageResetBtn: document.getElementById("age-reset-btn"),
   ageCloseBtn: document.getElementById("age-close-btn"),
+  yearPicker: document.getElementById("year-picker"),
+  yearShell: document.getElementById("year-shell"),
+  yearTrigger: document.getElementById("year-trigger"),
+  yearTriggerLabel: document.getElementById("year-trigger-label"),
+  yearClear: document.getElementById("year-clear"),
+  yearDropdown: document.getElementById("year-dropdown"),
+  yearOptions: document.getElementById("year-options"),
+  tierPicker: document.getElementById("tier-picker"),
+  tierShell: document.getElementById("tier-shell"),
+  tierTrigger: document.getElementById("tier-trigger"),
+  tierTriggerLabel: document.getElementById("tier-trigger-label"),
+  tierClear: document.getElementById("tier-clear"),
+  tierDropdown: document.getElementById("tier-dropdown"),
+  tierOptions: document.getElementById("tier-options"),
+  tierResetBtn: document.getElementById("tier-reset-btn"),
+  tierCloseBtn: document.getElementById("tier-close-btn"),
   thead: document.getElementById("table-head"),
   tbody: document.getElementById("ranking-body"),
   prev: document.getElementById("prev-page"),
@@ -91,6 +111,8 @@ const TIER_LABELS = {
   p1: "P1",
   p2: "P2",
 };
+
+const TIER_ORDER = ["major", "finals", "p1", "p2"];
 
 const TIER_SHORT_LABELS = {
   major: "MJ",
@@ -305,6 +327,17 @@ function readStateFromUrl() {
     state.trophyYear = year.trim();
   }
 
+  const tier = params.get("tier");
+  if (tier) {
+    const parsedTiers = tier
+      .split(",")
+      .map((t) => t.trim().toLowerCase())
+      .filter((t) => TIER_ORDER.includes(t));
+    if (parsedTiers.length > 0 && parsedTiers.length < TIER_ORDER.length) {
+      state.trophyTiers = new Set(parsedTiers);
+    }
+  }
+
   const q = params.get("q");
   if (q) {
     state.search = q;
@@ -351,6 +384,9 @@ function syncUrlFromState() {
   if (state.category !== "men") params.set("cat", state.category);
   if (state.view === "countries" && state.countrySort !== "points") params.set("csort", state.countrySort);
   if (state.view === "trophies" && state.trophyYear !== "all") params.set("year", state.trophyYear);
+  if (state.view === "trophies" && state.trophyTiers.size > 0 && state.trophyTiers.size < TIER_ORDER.length) {
+    params.set("tier", TIER_ORDER.filter((t) => state.trophyTiers.has(t)).join(","));
+  }
   if (state.search.trim()) params.set("q", state.search.trim());
   if ((state.view === "players" || state.view === "trophies") && state.country) params.set("country", state.country);
   if (state.view !== "trophies" && state.ageValue !== null) {
@@ -441,6 +477,11 @@ function renderActiveChips() {
   if (state.view === "trophies" && state.trophyYear !== "all") {
     chips.push({ key: "year", label: `Year: ${state.trophyYear}` });
   }
+  if (state.view === "trophies" && state.trophyTiers.size > 0 && state.trophyTiers.size < TIER_ORDER.length) {
+    const ordered = TIER_ORDER.filter((t) => state.trophyTiers.has(t));
+    const names = ordered.map((t) => TIER_LABELS[t]).join(", ");
+    chips.push({ key: "tier", label: `${ordered.length === 1 ? "Type" : "Types"}: ${names}` });
+  }
 
   if (chips.length === 0) {
     els.activeChips.classList.add("hidden");
@@ -470,12 +511,15 @@ function resetAllFilters() {
   state.ageValue = null;
   els.ageInput.value = "";
   state.trophyYear = "all";
+  state.trophyTiers.clear();
   state.page = 1;
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
 
   updateAgeTrigger();
   updateCountryTrigger();
+  updateYearTrigger();
+  updateTierTrigger();
 
   if (state.view === "trophies") {
     render();
@@ -512,6 +556,8 @@ function updateAgeTrigger() {
 
 function openAgeDropdown() {
   closeCountryDropdown();
+  closeYearDropdown();
+  closeTierDropdown();
   state.ageOpen = true;
   els.ageInput.value = state.ageValue !== null ? String(state.ageValue) : "";
   els.ageDropdown.classList.remove("hidden");
@@ -598,7 +644,9 @@ function getFilteredCountries() {
 
 function updateCountryTrigger() {
   if (!state.country) {
-    els.countryTriggerLabel.textContent = "All countries";
+    els.countryTriggerLabel.innerHTML = state.view === "trophies"
+      ? '<span class="hide-sm">All countries</span><span class="show-sm">Country</span>'
+      : "All countries";
     els.countryShell.classList.remove("is-active");
     els.countryClear.classList.add("hidden");
     return;
@@ -607,7 +655,7 @@ function updateCountryTrigger() {
   const name = getCountryName(state.country);
   els.countryTriggerLabel.innerHTML = `
     ${flagImgHtml(state.country, "flag-sm")}
-    <span>${escapeHtml(name)} (${escapeHtml(state.country)})</span>
+    <span>${escapeHtml(name)}<span class="hide-sm"> (${escapeHtml(state.country)})</span></span>
   `;
   els.countryShell.classList.add("is-active");
   els.countryClear.classList.remove("hidden");
@@ -657,6 +705,8 @@ function renderCountryOptions() {
 
 function openCountryDropdown() {
   closeAgeDropdown();
+  closeYearDropdown();
+  closeTierDropdown();
   state.countryOpen = true;
   state.countryQuery = "";
   state.highlightedIndex = 0;
@@ -684,6 +734,206 @@ function selectCountry(code) {
   state.page = 1;
   updateCountryTrigger();
   closeCountryDropdown();
+  render();
+}
+
+/* ==========================================================================
+   Year & Trophy Type Pickers (Trophies View)
+   ========================================================================== */
+function updateYearTrigger() {
+  if (state.trophyYear === "all") {
+    els.yearTriggerLabel.innerHTML = '<span class="hide-sm">All years</span><span class="show-sm">Year</span>';
+    els.yearShell.classList.remove("is-active");
+    els.yearClear.classList.add("hidden");
+  } else {
+    els.yearTriggerLabel.textContent = state.trophyYear;
+    els.yearShell.classList.add("is-active");
+    els.yearClear.classList.remove("hidden");
+  }
+}
+
+function renderYearOptions() {
+  const years = getAvailableTrophyYears(state.category);
+  if (state.trophyYear !== "all" && !years.includes(state.trophyYear)) {
+    state.trophyYear = "all";
+  }
+
+  const hasTierFilter = state.trophyTiers.size > 0 && state.trophyTiers.size < TIER_ORDER.length;
+  const countsByYear = new Map();
+  let totalCount = 0;
+  if (state.trophiesData) {
+    for (const t of state.trophiesData.tournaments) {
+      if (t.category !== state.category) continue;
+      if (hasTierFilter && !state.trophyTiers.has(t.level)) continue;
+      const y = String(t.season);
+      countsByYear.set(y, (countsByYear.get(y) || 0) + 1);
+      totalCount += 1;
+    }
+  }
+
+  const items = [
+    { val: "all", label: "All years", count: totalCount },
+    ...years.map((y) => ({ val: y, label: y, count: countsByYear.get(y) || 0 })),
+  ];
+
+  els.yearOptions.innerHTML = items
+    .map((item) => {
+      const isSelected = item.val === state.trophyYear;
+      return `
+        <li class="country-option ${isSelected ? "is-selected" : ""}" role="option" aria-selected="${isSelected}" data-year-val="${escapeHtml(item.val)}">
+          <span class="country-option-main">
+            <span class="country-option-name">${escapeHtml(item.label)}</span>
+          </span>
+          <span class="country-option-meta"><span class="country-count">${item.count}</span></span>
+        </li>
+      `;
+    })
+    .join("");
+
+  updateYearTrigger();
+}
+
+function openYearDropdown() {
+  closeCountryDropdown();
+  closeAgeDropdown();
+  closeTierDropdown();
+  state.yearOpen = true;
+  renderYearOptions();
+  els.yearDropdown.classList.remove("hidden");
+  els.yearShell.classList.add("is-open");
+  els.yearTrigger.setAttribute("aria-expanded", "true");
+}
+
+function closeYearDropdown() {
+  if (!state.yearOpen) return;
+  state.yearOpen = false;
+  els.yearDropdown.classList.add("hidden");
+  els.yearShell.classList.remove("is-open");
+  els.yearTrigger.setAttribute("aria-expanded", "false");
+}
+
+function selectTrophyYear(val) {
+  state.trophyYear = val || "all";
+  state.page = 1;
+  state.expandedTrophyPlayers.clear();
+  updateYearTrigger();
+  closeYearDropdown();
+  render();
+}
+
+function updateTierTrigger() {
+  const activeTiers = TIER_ORDER.filter((t) => state.trophyTiers.has(t));
+  if (activeTiers.length === 0 || activeTiers.length === TIER_ORDER.length) {
+    els.tierTriggerLabel.innerHTML = '<span class="hide-sm">All types</span><span class="show-sm">Type</span>';
+    els.tierShell.classList.remove("is-active");
+    els.tierClear.classList.add("hidden");
+    return;
+  }
+
+  if (activeTiers.length === 1) {
+    els.tierTriggerLabel.textContent = TIER_LABELS[activeTiers[0]];
+  } else if (activeTiers.length === 2) {
+    const shortPair = activeTiers.map((t) => TIER_SHORT_LABELS[t]).join(" + ");
+    els.tierTriggerLabel.textContent = shortPair;
+  } else {
+    els.tierTriggerLabel.textContent = `${activeTiers.length} types`;
+  }
+  els.tierShell.classList.add("is-active");
+  els.tierClear.classList.remove("hidden");
+}
+
+function renderTierOptions() {
+  const countsByTier = { major: 0, finals: 0, p1: 0, p2: 0 };
+  let totalCount = 0;
+  if (state.trophiesData) {
+    for (const t of state.trophiesData.tournaments) {
+      if (t.category !== state.category) continue;
+      if (state.trophyYear !== "all" && String(t.season) !== state.trophyYear) continue;
+      if (countsByTier[t.level] !== undefined) countsByTier[t.level] += 1;
+      totalCount += 1;
+    }
+  }
+
+  const isAll = state.trophyTiers.size === 0 || state.trophyTiers.size === TIER_ORDER.length;
+  const allRow = `
+    <li class="country-option ${isAll ? "is-selected" : ""}" role="option" aria-selected="${isAll}" data-tier-val="all">
+      <span class="country-option-main">
+        <span class="tier-option-check" aria-hidden="true">${isAll ? "✓" : ""}</span>
+        <span class="country-option-name">All types</span>
+      </span>
+      <span class="country-option-meta"><span class="country-count">${totalCount}</span></span>
+    </li>
+    <li class="tier-option-divider" role="separator" aria-hidden="true"></li>
+  `;
+
+  const tierRows = TIER_ORDER.map((tier) => {
+    const isChecked = state.trophyTiers.has(tier);
+    return `
+      <li class="country-option ${isChecked ? "is-selected" : ""}" role="option" aria-selected="${isChecked}" data-tier-val="${tier}">
+        <span class="country-option-main">
+          <span class="tier-option-check" aria-hidden="true">${isChecked ? "✓" : ""}</span>
+          <span class="tier-badge tier-${tier}">${escapeHtml(TIER_LABELS[tier])}</span>
+        </span>
+        <span class="country-option-meta"><span class="country-count">${countsByTier[tier]}</span></span>
+      </li>
+    `;
+  }).join("");
+
+  els.tierOptions.innerHTML = allRow + tierRows;
+  updateTierTrigger();
+}
+
+function openTierDropdown() {
+  closeCountryDropdown();
+  closeAgeDropdown();
+  closeYearDropdown();
+  state.tierOpen = true;
+  renderTierOptions();
+  els.tierDropdown.classList.remove("hidden");
+  els.tierShell.classList.add("is-open");
+  els.tierTrigger.setAttribute("aria-expanded", "true");
+}
+
+function closeTierDropdown() {
+  if (!state.tierOpen) return;
+  state.tierOpen = false;
+  els.tierDropdown.classList.add("hidden");
+  els.tierShell.classList.remove("is-open");
+  els.tierTrigger.setAttribute("aria-expanded", "false");
+}
+
+function toggleTrophyTier(val) {
+  if (val === "all") {
+    state.trophyTiers.clear();
+    state.page = 1;
+    state.expandedTrophyPlayers.clear();
+    renderTierOptions();
+    closeTierDropdown();
+    render();
+    return;
+  }
+
+  if (!TIER_ORDER.includes(val)) return;
+  if (state.trophyTiers.has(val)) {
+    state.trophyTiers.delete(val);
+  } else {
+    state.trophyTiers.add(val);
+    if (state.trophyTiers.size === TIER_ORDER.length) {
+      state.trophyTiers.clear();
+    }
+  }
+  state.page = 1;
+  state.expandedTrophyPlayers.clear();
+  renderTierOptions();
+  render();
+}
+
+function clearTrophyTiers() {
+  state.trophyTiers.clear();
+  state.page = 1;
+  state.expandedTrophyPlayers.clear();
+  updateTierTrigger();
+  closeTierDropdown();
   render();
 }
 
@@ -834,36 +1084,62 @@ function renderCountriesSpotlight(filteredCountries, ageFilteredPlayers) {
     : `${ageFilteredPlayers.length.toLocaleString("en-US")} players evaluated`;
 }
 
+function formatTierBreakdownSummary(countsObj, activeTiers) {
+  const tiersToShow = activeTiers.length > 0 ? activeTiers : TIER_ORDER;
+  return tiersToShow
+    .map((t) => `${countsObj[t] || 0} ${TIER_SHORT_LABELS[t]}`)
+    .join(" · ");
+}
+
 function renderTrophiesSpotlight(allRanked, scopedTournaments) {
+  const activeTiers = TIER_ORDER.filter((t) => state.trophyTiers.has(t));
   const leader = allRanked[0];
   els.spot1Label.textContent = "Most Titles";
   if (leader) {
     const tiedLeaders = allRanked.filter((p) => p.total === leader.total);
     const showList = tiedLeaders.length > 1 && tiedLeaders.length <= 2 ? tiedLeaders : [leader];
     els.spot1Value.innerHTML = renderSpotlightLeadersHtml(showList);
-    els.spot1Sub.innerHTML = `<strong>${leader.total} ${leader.total === 1 ? "trophy" : "trophies"}</strong> · ${leader.major} MJ · ${leader.finals} FN · ${leader.p1} P1 · ${leader.p2} P2`;
+    const leaderBreakdown = activeTiers.length === 1
+      ? TIER_LABELS[activeTiers[0]]
+      : formatTierBreakdownSummary(leader, activeTiers);
+    els.spot1Sub.innerHTML = `<strong>${leader.total} ${leader.total === 1 ? "trophy" : "trophies"}</strong> · ${escapeHtml(leaderBreakdown)}`;
   } else {
     els.spot1Value.textContent = "—";
     els.spot1Sub.textContent = "No titles for this filter";
   }
 
-  const byMajors = [...allRanked].sort((a, b) => b.major - a.major || b.total - a.total || a.name.localeCompare(b.name, "en"));
-  const majorKing = byMajors[0];
-  els.spot2Label.textContent = "Majors Leader";
-  if (majorKing && majorKing.major > 0) {
-    const tiedMajors = byMajors.filter((p) => p.major === majorKing.major);
-    const showMajors = tiedMajors.length > 1 && tiedMajors.length <= 2 ? tiedMajors : [majorKing];
-    els.spot2Value.innerHTML = renderSpotlightLeadersHtml(showMajors);
-    els.spot2Sub.innerHTML = `<strong>${majorKing.major} ${majorKing.major === 1 ? "Major" : "Majors"}</strong> · ${majorKing.total} total`;
+  const showLatestInsteadOfMajors = activeTiers.length === 1 || (activeTiers.length > 0 && !state.trophyTiers.has("major"));
+  if (showLatestInsteadOfMajors) {
+    const latest = [...scopedTournaments].sort((a, b) => (b.end_date || "").localeCompare(a.end_date || ""))[0];
+    els.spot2Label.textContent = "Latest Champions";
+    if (latest && latest.winners && latest.winners.length > 0) {
+      els.spot2Value.innerHTML = renderSpotlightLeadersHtml(latest.winners);
+      els.spot2Sub.innerHTML = `<strong>${escapeHtml(latest.tournament)}</strong> · ${escapeHtml(latest.season)}`;
+    } else {
+      els.spot2Value.textContent = "—";
+      els.spot2Sub.textContent = "No tournaments recorded";
+    }
   } else {
-    els.spot2Value.textContent = "—";
-    els.spot2Sub.textContent = "No Majors recorded";
+    const byMajors = [...allRanked].sort((a, b) => b.major - a.major || b.total - a.total || a.name.localeCompare(b.name, "en"));
+    const majorKing = byMajors[0];
+    els.spot2Label.textContent = "Majors Leader";
+    if (majorKing && majorKing.major > 0) {
+      const tiedMajors = byMajors.filter((p) => p.major === majorKing.major);
+      const showMajors = tiedMajors.length > 1 && tiedMajors.length <= 2 ? tiedMajors : [majorKing];
+      els.spot2Value.innerHTML = renderSpotlightLeadersHtml(showMajors);
+      els.spot2Sub.innerHTML = `<strong>${majorKing.major} ${majorKing.major === 1 ? "Major" : "Majors"}</strong> · ${majorKing.total} total`;
+    } else {
+      els.spot2Value.textContent = "—";
+      els.spot2Sub.textContent = "No Majors recorded";
+    }
   }
 
-  const mjCount = scopedTournaments.filter((t) => t.level === "major").length;
-  const fnCount = scopedTournaments.filter((t) => t.level === "finals").length;
-  const p1Count = scopedTournaments.filter((t) => t.level === "p1").length;
-  const p2Count = scopedTournaments.filter((t) => t.level === "p2").length;
+  const tierCounts = {
+    major: scopedTournaments.filter((t) => t.level === "major").length,
+    finals: scopedTournaments.filter((t) => t.level === "finals").length,
+    p1: scopedTournaments.filter((t) => t.level === "p1").length,
+    p2: scopedTournaments.filter((t) => t.level === "p2").length,
+  };
 
   const yearsAvail = getAvailableTrophyYears(state.category);
   const spanLabel = yearsAvail.length > 1
@@ -872,7 +1148,10 @@ function renderTrophiesSpotlight(allRanked, scopedTournaments) {
 
   els.spot3Label.textContent = state.trophyYear === "all" ? spanLabel : `Season ${state.trophyYear}`;
   els.spot3Value.textContent = `${scopedTournaments.length} ${scopedTournaments.length === 1 ? "tournament" : "tournaments"}`;
-  els.spot3Sub.innerHTML = `<strong>${allRanked.length} ${allRanked.length === 1 ? "champion" : "champions"}</strong> · ${mjCount} MJ · ${fnCount} FN · ${p1Count} P1 · ${p2Count} P2`;
+  const scopeBreakdown = activeTiers.length === 1
+    ? TIER_LABELS[activeTiers[0]]
+    : formatTierBreakdownSummary(tierCounts, activeTiers);
+  els.spot3Sub.innerHTML = `<strong>${allRanked.length} ${allRanked.length === 1 ? "champion" : "champions"}</strong> · ${escapeHtml(scopeBreakdown)}`;
 }
 
 /* ==========================================================================
@@ -1043,21 +1322,6 @@ function getAvailableTrophyYears(category) {
   return [...years].sort((a, b) => Number(b) - Number(a));
 }
 
-function renderTrophyYearPills() {
-  const years = getAvailableTrophyYears(state.category);
-  if (state.trophyYear !== "all" && !years.includes(state.trophyYear)) {
-    state.trophyYear = "all";
-  }
-
-  const pills = [{ val: "all", label: "All" }, ...years.map((y) => ({ val: y, label: y }))];
-  els.trophyYearsPills.innerHTML = pills
-    .map((p) => {
-      const active = p.val === state.trophyYear;
-      return `<button type="button" class="year-pill ${active ? "active" : ""}" data-trophy-year="${p.val}" role="radio" aria-checked="${active}">${p.label}</button>`;
-    })
-    .join("");
-}
-
 function buildTrophyLeaderboard(tournaments) {
   const map = new Map();
 
@@ -1172,7 +1436,12 @@ function renderTrophyCabinetDrawer(player) {
         <div class="trophy-cabinet-panel">
           <div class="trophy-cabinet-header">
             <span class="trophy-cabinet-subtitle">
-              ${player.total} ${player.total === 1 ? "title" : "titles"} · ${player.major} Major · ${player.finals} Finals · ${player.p1} P1 · ${player.p2} P2
+              ${player.total} ${player.total === 1 ? "title" : "titles"} · ${escapeHtml(
+                (state.trophyTiers.size > 0 && state.trophyTiers.size < TIER_ORDER.length
+                  ? TIER_ORDER.filter((t) => state.trophyTiers.has(t))
+                  : TIER_ORDER
+                ).map((t) => `${player[t]} ${TIER_LABELS[t]}`).join(" · ")
+              )}
             </span>
             ${
               showFilter
@@ -1288,34 +1557,46 @@ function syncAllControlsFromState() {
 
   if (state.view === "countries") {
     closeCountryDropdown();
+    closeYearDropdown();
+    closeTierDropdown();
     els.rankingTypeSegmented.classList.remove("hidden");
     els.switchersGroup.classList.remove("is-single");
+    els.filtersSecondaryInner.classList.remove("has-three-pickers");
     els.countryFilterField.classList.add("hidden");
     els.ageFilterField.classList.remove("hidden");
+    els.yearFilterField.classList.add("hidden");
+    els.tierFilterField.classList.add("hidden");
     els.criteriaBar.classList.remove("hidden");
-    els.trophyYearsBar.classList.add("hidden");
     els.search.placeholder = "Search countries...";
   } else if (state.view === "trophies") {
     closeAgeDropdown();
     els.rankingTypeSegmented.classList.add("hidden");
     els.switchersGroup.classList.add("is-single");
+    els.filtersSecondaryInner.classList.add("has-three-pickers");
     els.countryFilterField.classList.remove("hidden");
     els.ageFilterField.classList.add("hidden");
+    els.yearFilterField.classList.remove("hidden");
+    els.tierFilterField.classList.remove("hidden");
     els.criteriaBar.classList.add("hidden");
-    els.trophyYearsBar.classList.remove("hidden");
     els.search.placeholder = "Search champion or tournament...";
   } else {
+    closeYearDropdown();
+    closeTierDropdown();
     els.rankingTypeSegmented.classList.remove("hidden");
     els.switchersGroup.classList.remove("is-single");
+    els.filtersSecondaryInner.classList.remove("has-three-pickers");
     els.countryFilterField.classList.remove("hidden");
     els.ageFilterField.classList.remove("hidden");
+    els.yearFilterField.classList.add("hidden");
+    els.tierFilterField.classList.add("hidden");
     els.criteriaBar.classList.add("hidden");
-    els.trophyYearsBar.classList.add("hidden");
     els.search.placeholder = "Search players...";
   }
 
   updateAgeTrigger();
   updateCountryTrigger();
+  updateYearTrigger();
+  updateTierTrigger();
 }
 
 function updateHeading(updatedDate) {
@@ -1339,7 +1620,7 @@ function renderEmptyRow(view, message) {
     state.search.trim() ||
     ((state.view === "players" || state.view === "trophies") && state.country) ||
     (state.view !== "trophies" && state.ageValue !== null) ||
-    (state.view === "trophies" && state.trophyYear !== "all")
+    (state.view === "trophies" && (state.trophyYear !== "all" || state.trophyTiers.size > 0))
   );
 
   els.tbody.innerHTML = `
@@ -1559,7 +1840,8 @@ function renderTrophiesView() {
   const data = state.trophiesData;
   if (!data) return;
 
-  renderTrophyYearPills();
+  renderYearOptions();
+  renderTierOptions();
 
   els.thead.innerHTML = `
     <tr>
@@ -1573,9 +1855,11 @@ function renderTrophiesView() {
     </tr>
   `;
 
+  const hasTierFilter = state.trophyTiers.size > 0 && state.trophyTiers.size < TIER_ORDER.length;
   const scopedTournaments = data.tournaments.filter((t) => {
     if (t.category !== state.category) return false;
     if (state.trophyYear !== "all" && String(t.season) !== state.trophyYear) return false;
+    if (hasTierFilter && !state.trophyTiers.has(t.level)) return false;
     return true;
   });
 
@@ -1741,17 +2025,6 @@ document.querySelectorAll(".criteria-pill[data-country-sort]").forEach((btn) => 
   });
 });
 
-els.trophyYearsPills.addEventListener("click", (e) => {
-  const btn = e.target.closest(".year-pill[data-trophy-year]");
-  if (!btn) return;
-  const nextYear = btn.dataset.trophyYear;
-  if (nextYear === state.trophyYear) return;
-  state.trophyYear = nextYear;
-  state.page = 1;
-  state.expandedTrophyPlayers.clear();
-  render();
-});
-
 document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
   btn.addEventListener("click", () => {
     if (btn.dataset.type === state.type) return;
@@ -1799,10 +2072,9 @@ els.activeChips.addEventListener("click", (e) => {
   } else if (chipKey === "age") {
     clearAgeFilter();
   } else if (chipKey === "year") {
-    state.trophyYear = "all";
-    state.page = 1;
-    state.expandedTrophyPlayers.clear();
-    render();
+    selectTrophyYear("all");
+  } else if (chipKey === "tier") {
+    clearTrophyTiers();
   }
 });
 
@@ -1955,10 +2227,46 @@ els.countryOptions.addEventListener("click", (e) => {
   if (li) selectCountry(li.dataset.code || "");
 });
 
+/* Year & Trophy Type Picker Events */
+els.yearTrigger.addEventListener("click", () => {
+  if (state.yearOpen) closeYearDropdown();
+  else openYearDropdown();
+});
+els.yearClear.addEventListener("click", () => selectTrophyYear("all"));
+els.yearOptions.addEventListener("click", (e) => {
+  const li = e.target.closest(".country-option[data-year-val]");
+  if (li) selectTrophyYear(li.dataset.yearVal || "all");
+});
+
+els.tierTrigger.addEventListener("click", () => {
+  if (state.tierOpen) closeTierDropdown();
+  else openTierDropdown();
+});
+els.tierClear.addEventListener("click", clearTrophyTiers);
+els.tierOptions.addEventListener("click", (e) => {
+  const li = e.target.closest(".country-option[data-tier-val]");
+  if (li) toggleTrophyTier(li.dataset.tierVal || "all");
+});
+els.tierResetBtn.addEventListener("click", clearTrophyTiers);
+els.tierCloseBtn.addEventListener("click", closeTierDropdown);
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (state.yearOpen) {
+    closeYearDropdown();
+    els.yearTrigger.focus();
+  } else if (state.tierOpen) {
+    closeTierDropdown();
+    els.tierTrigger.focus();
+  }
+});
+
 /* Global Outside Click & Breakpoint Sync */
 document.addEventListener("click", (e) => {
   if (state.countryOpen && !els.countryPicker.contains(e.target)) closeCountryDropdown();
   if (state.ageOpen && !els.agePicker.contains(e.target)) closeAgeDropdown();
+  if (state.yearOpen && !els.yearPicker.contains(e.target)) closeYearDropdown();
+  if (state.tierOpen && !els.tierPicker.contains(e.target)) closeTierDropdown();
 });
 
 const handleViewportChange = () => {
