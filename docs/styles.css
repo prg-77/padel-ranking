@@ -1,7 +1,6 @@
-
 /* ==========================================================================
    PadelRankings Design System · Dual Theme (Court Night + Daylight Editorial)
-   WCAG 2.1 / 2.2 AA & AAA Verified Tokens · v21
+   WCAG 2.1 / 2.2 AA & AAA Verified Tokens · v22
    ========================================================================== */
 
 :root,
@@ -674,16 +673,30 @@ body {
 
 /* Picker Shells */
 .country-picker,
-.age-picker {
+.age-picker,
+.year-picker,
+.tier-picker {
   position: relative;
 }
 
 .country-picker {
-  width: 245px;
+  width: 230px;
+}
+
+.filters-secondary-inner.has-three-pickers .country-picker {
+  width: 204px;
 }
 
 .age-picker {
   width: 146px;
+}
+
+.year-picker {
+  width: 138px;
+}
+
+.tier-picker {
+  width: 158px;
 }
 
 .picker-shell {
@@ -798,6 +811,64 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+}
+
+.year-dropdown {
+  left: auto;
+  min-width: 172px;
+}
+
+.tier-dropdown {
+  left: auto;
+  width: 232px;
+}
+
+.picker-options {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  max-height: 270px;
+  overflow-y: auto;
+}
+
+.tier-option-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-control);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.country-option.is-selected .tier-option-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tier-option-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.25rem 0.35rem;
+}
+
+.tier-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-inset);
+}
+
+.tier-actions-row .age-action-btn {
+  height: 34px;
 }
 
 .picker-search-wrap {
@@ -1011,16 +1082,14 @@ body {
   color: var(--accent-ink);
 }
 
-/* Countries Criteria & Trophy Year Filter Bars */
-.criteria-pills,
-.trophy-years-pills {
+/* Countries Criteria Bar */
+.criteria-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.48rem;
 }
 
-.criteria-pill,
-.year-pill {
+.criteria-pill {
   height: 38px;
   padding: 0 0.95rem;
   background: var(--surface);
@@ -1036,14 +1105,12 @@ body {
   transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
 }
 
-.criteria-pill:hover:not(.active),
-.year-pill:hover:not(.active) {
+.criteria-pill:hover:not(.active) {
   border-color: var(--border-control-hover);
   color: var(--text);
 }
 
-.criteria-pill.active,
-.year-pill.active {
+.criteria-pill.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
@@ -1911,7 +1978,10 @@ thead th.col-trophy-total {
   .filters-secondary-inner { width: 100%; position: relative; gap: 0.5rem; }
   #country-filter-field { flex: 1.35 1 0; }
   #age-filter-field { flex: 1 1 0; }
-  .country-picker, .age-picker { width: 100%; }
+  #year-filter-field { flex: 0.95 1 0; }
+  #tier-filter-field { flex: 1.05 1 0; }
+  .country-picker, .age-picker, .year-picker, .tier-picker,
+  .filters-secondary-inner.has-three-pickers .country-picker { width: 100%; }
 }
 
 @media (max-width: 640px) {
@@ -2015,34 +2085,35 @@ thead th.col-trophy-total {
   .search-box input { height: 44px; font-size: 0.88rem; }
 
   .filters-secondary-inner { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; }
-  .filter-field, .country-picker, .age-picker { display: contents; }
+  .filters-secondary-inner.has-three-pickers { gap: 0.38rem; }
+  .filter-field, .country-picker, .age-picker, .year-picker, .tier-picker { display: contents; }
   #country-shell { order: 1; flex: 1.35 1 0; min-width: 0; }
   #age-shell { order: 2; flex: 1 1 0; min-width: 0; }
+  #year-shell { order: 2; flex: 0.96 1 0; min-width: 0; }
+  #tier-shell { order: 3; flex: 1.06 1 0; min-width: 0; }
+  .filters-secondary-inner.has-three-pickers #country-shell { flex: 1.18 1 0; }
   .picker-shell { height: 44px; }
   .picker-trigger { padding: 0 0.5rem 0 0.68rem; font-size: 0.82rem; }
   .picker-clear { width: 34px; min-height: 44px; }
-  .picker-dropdown, .age-dropdown {
-    order: 3; position: static; flex: 1 0 100%; width: 100%;
+  .filters-secondary-inner.has-three-pickers .picker-trigger {
+    padding: 0 0.34rem 0 0.52rem;
+    font-size: 0.78rem;
+    gap: 0.22rem;
+  }
+  .filters-secondary-inner.has-three-pickers .picker-clear { width: 28px; }
+  .filters-secondary-inner.has-three-pickers .chevron { width: 14px; height: 14px; }
+  .picker-dropdown, .age-dropdown, .year-dropdown, .tier-dropdown {
+    order: 10; position: static; flex: 1 0 100%; width: 100%; min-width: 0;
     left: auto; right: auto; top: auto; margin-top: 0.05rem; box-shadow: var(--shadow-card);
   }
-  .country-options { max-height: 230px; }
+  .country-options, .picker-options { max-height: 230px; }
   .age-op-btn { width: 44px; height: 40px; }
   .age-controls-row input, .age-preset-btn, .age-action-btn { height: 42px; }
+  .tier-actions-row .age-action-btn { height: 40px; }
 
   /* Countries Criteria: 1 Single Row on Mobile */
   .criteria-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
   .criteria-pill { height: 38px; padding: 0 0.35rem; font-size: 0.78rem; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-width: 0; }
-
-  /* Trophies Year Filter Bar: Horizontal Scrollable Single Row on Mobile */
-  .trophy-years-pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 0.35rem;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-  .trophy-years-pills::-webkit-scrollbar { display: none; }
-  .year-pill { height: 36px; padding: 0 0.78rem; font-size: 0.8rem; flex-shrink: 0; }
 
   .filter-chip, .clear-all-btn { flex-shrink: 0; }
 
@@ -2249,4 +2320,13 @@ thead th.col-trophy-total {
 
 @media (max-width: 370px) {
   .switchers-group { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 350px) {
+  .filters-secondary-inner.has-three-pickers #country-shell { order: 1; flex: 1 0 100%; }
+  .filters-secondary-inner.has-three-pickers #country-dropdown { order: 2; }
+  .filters-secondary-inner.has-three-pickers #year-shell { order: 3; flex: 1 1 0; }
+  .filters-secondary-inner.has-three-pickers #tier-shell { order: 4; flex: 1 1 0; }
+  .filters-secondary-inner.has-three-pickers #year-dropdown,
+  .filters-secondary-inner.has-three-pickers #tier-dropdown { order: 5; }
 }
