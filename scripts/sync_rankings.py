@@ -482,6 +482,158 @@ def export_history_json(
     )
 
 
+def export_country_history_json(
+    conn: sqlite3.Connection,
+    ranking_type: str,
+    category: str,
+) -> None:
+    """
+    Exporta el historial semanal real agregado por país desde ranking_snapshots:
+    - race: todas las semanas de la temporada activa.
+    - official: últimas 52 semanas móviles.
+    Cada entrada por país y semana guarda:
+      [dateIdx, totalPts, ptsRank, ptsShare10, top100Cnt, top100Rank, top100Share10, rankedCnt, rankedRank, rankedShare10]
+    donde *Share10 es el porcentaje * 10 redondeado (ej. 612 = 61.2%).
+    """
+    latest_row = conn.execute(
+        """
+        SELECT MAX(snapshot_date)
+        FROM ranking_snapshots
+        WHERE ranking_type = ? AND category = ?
+        """,
+        (ranking_type, category),
+    ).fetchone()
+    if not latest_row or not latest_row[0]:
+        return
+    latest_date = latest_row[0]
+
+    if ranking_type == "race":
+        active_year = latest_date[:4]
+        dates = [
+            row[0]
+            for row in conn.execute(
+                """
+                SELECT DISTINCT snapshot_date
+                FROM ranking_snapshots
+                WHERE ranking_type = ? AND category = ?
+                  AND substr(snapshot_date, 1, 4) = ?
+                ORDER BY snapshot_date ASC
+                """,
+                (ranking_type, category, active_year),
+            ).fetchall()
+        ]
+    else:
+        dates = [
+            row[0]
+            for row in conn.execute(
+                """
+                SELECT snapshot_date FROM (
+                    SELECT DISTINCT snapshot_date
+                    FROM ranking_snapshots
+                    WHERE ranking_type = ? AND category = ?
+                    ORDER BY snapshot_date DESC
+                    LIMIT 52
+                )
+                ORDER BY snapshot_date ASC
+                """,
+                (ranking_type, category),
+            ).fetchall()
+        ]
+
+    if not dates:
+        return
+
+    countries_hist: dict[str, list[list[int]]] = {}
+
+    for d_idx, sdate in enumerate(dates):
+        rows = conn.execute(
+            """
+            SELECT UPPER(TRIM(COALESCE(p.nationality, ''))) AS nat,
+                   s.ranking,
+                   s.points
+            FROM ranking_snapshots s
+            JOIN players p ON p.id = s.player_id
+            WHERE s.ranking_type = ? AND s.category = ? AND s.snapshot_date = ?
+            """,
+            (ranking_type, category, sdate),
+        ).fetchall()
+
+        per_country: dict[str, list[int]] = {}
+        grand_pts = 0
+        grand_top100 = 0
+        grand_ranked = 0
+
+        for nat, rk, pts in rows:
+            if not nat:
+                continue
+            pts_i = int(pts or 0)
+            rk_i = int(rk or 999999)
+            is_ranked = 1 if pts_i >= 1 else 0
+            is_top100 = 1 if (rk_i <= 100 and pts_i >= 1) else 0
+
+            grand_pts += pts_i
+            grand_top100 += is_top100
+            grand_ranked += is_ranked
+
+            agg = per_country.get(nat)
+            if agg is None:
+                agg = [0, 0, 0]
+                per_country[nat] = agg
+            agg[0] += pts_i
+            agg[1] += is_top100
+            agg[2] += is_ranked
+
+        # Ordenar según las mismas reglas exactas de buildCountryRanking en app.js
+        pts_order = sorted(per_country.items(), key=lambda kv: (-kv[1][0], -kv[1][2], kv[0]))
+        pts_rank_map = {code: idx + 1 for idx, (code, _) in enumerate(pts_order)}
+
+        top100_order = sorted(
+            [(c, v) for c, v in per_country.items() if v[1] > 0],
+            key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]),
+        )
+        top100_rank_map = {code: idx + 1 for idx, (code, _) in enumerate(top100_order)}
+
+        ranked_order = sorted(
+            [(c, v) for c, v in per_country.items() if v[2] > 0],
+            key=lambda kv: (-kv[1][2], -kv[1][0], kv[0]),
+        )
+        ranked_rank_map = {code: idx + 1 for idx, (code, _) in enumerate(ranked_order)}
+
+        for code, (tot_pts, top100_c, ranked_c) in per_country.items():
+            pts_share10 = round((tot_pts / grand_pts) * 1000) if grand_pts > 0 else 0
+            top100_share10 = round((top100_c / grand_top100) * 1000) if grand_top100 > 0 else 0
+            ranked_share10 = round((ranked_c / grand_ranked) * 1000) if grand_ranked > 0 else 0
+
+            countries_hist.setdefault(code, []).append([
+                d_idx,
+                tot_pts,
+                pts_rank_map.get(code, 0),
+                pts_share10,
+                top100_c,
+                top100_rank_map.get(code, 0),
+                top100_share10,
+                ranked_c,
+                ranked_rank_map.get(code, 0),
+                ranked_share10,
+            ])
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_file = OUT_DIR / f"history_countries_{ranking_type}_{category}.json"
+    payload = {
+        "updated_at": latest_date,
+        "type": ranking_type,
+        "category": category,
+        "dates": dates,
+        "countries": countries_hist,
+    }
+    out_file.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    size_kb = out_file.stat().st_size / 1024.0
+    print(
+        f"-> Exportado {out_file.relative_to(BASE_DIR)} "
+        f"({len(dates)} semanas, {len(countries_hist)} países, {size_kb:.1f} KB)"
+    )
+
+
 # ==============================================================================
 # SINCRONIZACIÓN SEMANAL AUTOMÁTICA DE TROFEOS PREMIER PADEL (PLAN GRATUITO)
 # ==============================================================================
@@ -752,6 +904,7 @@ def main() -> None:
             for category in CATEGORIES:
                 export_latest_json(conn, ranking_type, category)
                 export_history_json(conn, ranking_type, category)
+                export_country_history_json(conn, ranking_type, category)
         conn.close()
         print("Listo.")
         return
@@ -780,6 +933,7 @@ def main() -> None:
             for category in CATEGORIES:
                 export_latest_json(conn, ranking_type, category)
                 export_history_json(conn, ranking_type, category)
+                export_country_history_json(conn, ranking_type, category)
 
     if not args.skip_trophies:
         sync_recent_premier_titles(conn, token)

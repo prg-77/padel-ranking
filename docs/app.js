@@ -19,12 +19,15 @@ const state = {
   totalPages: 1,
   cache: {},
   historyCache: {},
+  countryHistoryCache: {},
   trophiesData: null,
   earningsData: null,
   matchesData: null,
   playerStatsIndex: { men: null, women: null },
   playerDrawerLoading: false,
+  countryHistoryLoading: false,
   playerChartMetric: null, // null = auto ("points" in race, "rank" in official) | "points" | "rank"
+  countryChartMetric: null, // null = auto ("points" in race, "rank" in official) | "points" | "rank" | "share"
   countriesList: [],
   countryQuery: "",
   countryOpen: false,
@@ -34,6 +37,7 @@ const state = {
   highlightedIndex: 0,
   expandedPlayers: new Set(),
   expandedCountries: new Set(),
+  countryDrawerChart: new Set(),
   expandedTrophyPlayers: new Set(),
   expandedEarningsPlayers: new Set(),
   expandedMatchesPlayers: new Set(),
@@ -524,6 +528,7 @@ function toggleColumnSort(col) {
   state.page = 1;
   state.expandedPlayers.clear();
   state.expandedCountries.clear();
+  state.countryDrawerChart.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
   state.expandedMatchesPlayers.clear();
@@ -614,6 +619,7 @@ function resetAllFilters() {
   state.page = 1;
   state.expandedPlayers.clear();
   state.expandedCountries.clear();
+  state.countryDrawerChart.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
   state.expandedMatchesPlayers.clear();
@@ -689,6 +695,7 @@ function applyAgeFilterFromInput() {
   }
   state.page = 1;
   state.expandedCountries.clear();
+  state.countryDrawerChart.clear();
   updateAgeTrigger();
 
   const key = `${state.type}_${state.category}`;
@@ -703,6 +710,7 @@ function clearAgeFilter() {
   els.ageInput.value = "";
   state.page = 1;
   state.expandedCountries.clear();
+  state.countryDrawerChart.clear();
   updateAgeTrigger();
   closeAgeDropdown();
 
@@ -1113,6 +1121,7 @@ function goToPage(target) {
   state.page = num;
   state.expandedPlayers.clear();
   state.expandedCountries.clear();
+  state.countryDrawerChart.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
   state.expandedMatchesPlayers.clear();
@@ -1370,44 +1379,379 @@ function buildCountryRanking(players, sortBy) {
   });
 }
 
+async function ensureCountryHistoryData(type, category) {
+  const key = `${type}_${category}`;
+  if (state.countryHistoryCache[key]) return;
+  state.countryHistoryLoading = true;
+  try {
+    const resp = await fetch(`data/history_countries_${key}.json`);
+    state.countryHistoryCache[key] = resp.ok ? await resp.json() : { dates: [], countries: {} };
+  } catch {
+    state.countryHistoryCache[key] = { dates: [], countries: {} };
+  } finally {
+    state.countryHistoryLoading = false;
+  }
+}
+
+function renderCountryEvolutionChartSvg(series, dates, metric, sortMode, isRace, isWomen, countryCode) {
+  if (!series || series.length === 0) {
+    return '<div class="player-drawer-loading">No weekly snapshot history recorded yet for this country.</div>';
+  }
+
+  const W = 640;
+  const H = 166;
+  const padL = 56;
+  const padR = 24;
+  const padT = 22;
+  const padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const vals = series.map((pt) => (metric === "rank" ? pt.rank : (metric === "share" ? pt.share : pt.val)));
+  let minV = Math.min(...vals);
+  let maxV = Math.max(...vals);
+
+  if (metric === "rank") {
+    if (minV === maxV) {
+      const pad = Math.max(1, Math.round(minV * 0.15));
+      minV = Math.max(1, minV - pad);
+      maxV = Math.max(minV + 2, maxV + pad);
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(1, Math.floor(minV - span * 0.15));
+      maxV = Math.max(minV + 2, Math.ceil(maxV + span * 0.15));
+    }
+    if ((maxV - minV) % 2 !== 0) maxV += 1;
+  } else if (metric === "share") {
+    if (minV === maxV) {
+      const pad = Math.max(1.0, Math.round(minV * 0.12 * 10) / 10);
+      minV = Math.max(0, Math.round((minV - pad) * 10) / 10);
+      maxV = Math.min(100, Math.round((maxV + pad) * 10) / 10);
+      if (maxV - minV < 1) maxV = Math.min(100, minV + 2);
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(0, Math.floor((minV - span * 0.15) * 10) / 10);
+      maxV = Math.min(100, Math.ceil((maxV + span * 0.15) * 10) / 10);
+    }
+  } else {
+    if (minV === maxV) {
+      const pad = sortMode === "points" ? Math.max(50, Math.round(minV * 0.08)) : Math.max(1, Math.round(minV * 0.15));
+      minV = Math.max(0, minV - pad);
+      maxV = maxV + pad;
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(0, Math.floor(minV - span * 0.12));
+      maxV = Math.ceil(maxV + span * 0.12);
+    }
+    if (sortMode !== "points") {
+      if (maxV - minV < 2) maxV = minV + 2;
+      if ((maxV - minV) % 2 !== 0) maxV += 1;
+    }
+  }
+
+  const yRange = Math.max(0.1, maxV - minV);
+  const firstDateIdx = series[0].dateIdx;
+  const lastDateIdx = series[series.length - 1].dateIdx;
+  const xSpan = lastDateIdx - firstDateIdx;
+
+  const toX = (dateIdx) => {
+    if (xSpan <= 0) return padL + plotW / 2;
+    return padL + ((dateIdx - firstDateIdx) / xSpan) * plotW;
+  };
+  const toY = (v) => {
+    if (metric === "rank") return padT + ((v - minV) / yRange) * plotH;
+    return padT + plotH - ((v - minV) / yRange) * plotH;
+  };
+
+  const strokeColor = isRace ? "var(--lime)" : (isWomen ? "var(--women)" : "var(--accent)");
+  const gradId = `c-evo-grad-${escapeHtml(countryCode)}-${metric}`;
+  const unitSuffix = sortMode === "points" ? " pts" : " pl.";
+
+  const coords = series.map((pt) => {
+    const dStr = dates[pt.dateIdx] || "";
+    const v = metric === "rank" ? pt.rank : (metric === "share" ? pt.share : pt.val);
+    return { ...pt, x: toX(pt.dateIdx), y: toY(v), dStr, v };
+  });
+
+  const runs = [];
+  let curRun = [];
+  for (const c of coords) {
+    if (curRun.length > 0 && c.dateIdx - curRun[curRun.length - 1].dateIdx > 1) {
+      runs.push(curRun);
+      curRun = [c];
+    } else {
+      curRun.push(c);
+    }
+  }
+  if (curRun.length > 0) runs.push(curRun);
+
+  const baselineY = (padT + plotH).toFixed(1);
+  const areasHtml = runs
+    .filter((r) => r.length >= 2)
+    .map((r) => {
+      const pathD = `M ${r[0].x.toFixed(1)},${baselineY} L ${r.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" L ")} L ${r[r.length - 1].x.toFixed(1)},${baselineY} Z`;
+      return `<path d="${pathD}" fill="url(#${gradId})" />`;
+    })
+    .join("");
+
+  const linesHtml = runs
+    .filter((r) => r.length >= 2)
+    .map((r) => {
+      const ptsAttr = r.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      return `<polyline fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${ptsAttr}" />`;
+    })
+    .join("");
+
+  const gapsHtml = [];
+  for (let i = 1; i < runs.length; i++) {
+    const prevPt = runs[i - 1][runs[i - 1].length - 1];
+    const nextPt = runs[i][0];
+    const missingWeeks = nextPt.dateIdx - prevPt.dateIdx - 1;
+    const gapLabel = `Absent (${missingWeeks} ${missingWeeks === 1 ? "week" : "weeks"})`;
+    gapsHtml.push(
+      `<line class="chart-gap-line" x1="${prevPt.x.toFixed(1)}" y1="${prevPt.y.toFixed(1)}" x2="${nextPt.x.toFixed(1)}" y2="${nextPt.y.toFixed(1)}" stroke="${strokeColor}"><title>${escapeHtml(gapLabel)}</title></line>`
+    );
+  }
+
+  const yTicks = [0, 0.5, 1].map((t) => {
+    const y = padT + t * plotH;
+    const rawVal = metric === "rank" ? (minV + t * yRange) : (maxV - t * yRange);
+    let lbl = "";
+    if (metric === "rank") lbl = `#${Math.max(1, Math.round(rawVal))}`;
+    else if (metric === "share") lbl = `${rawVal.toFixed(1)}%`;
+    else lbl = sortMode === "points" ? formatAxisPoints(rawVal) : String(Math.round(rawVal));
+    return { y, lbl };
+  });
+
+  const gridHtml = yTicks
+    .map(
+      (tk) => `
+      <line class="chart-grid-line" x1="${padL}" y1="${tk.y.toFixed(1)}" x2="${W - padR}" y2="${tk.y.toFixed(1)}" />
+      <text class="chart-axis-text" x="${padL - 8}" y="${(tk.y + 4).toFixed(1)}" text-anchor="end">${escapeHtml(tk.lbl)}</text>
+    `
+    )
+    .join("");
+
+  const minLabelGapPx = 68;
+  const xLabelIndices = [0];
+  let lastLabelX = coords[0].x;
+  for (let i = 1; i < coords.length - 1; i++) {
+    if (coords[i].x - lastLabelX >= minLabelGapPx && coords[coords.length - 1].x - coords[i].x >= minLabelGapPx) {
+      xLabelIndices.push(i);
+      lastLabelX = coords[i].x;
+    }
+  }
+  if (coords.length > 1) xLabelIndices.push(coords.length - 1);
+
+  const xLabelsHtml = xLabelIndices
+    .map((i) => {
+      const c = coords[i];
+      const anchor = i === 0 && coords.length > 1 ? "start" : (i === coords.length - 1 && coords.length > 1 ? "end" : "middle");
+      return `<text class="chart-axis-text" x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${escapeHtml(formatShortDateAxis(c.dStr))}</text>`;
+    })
+    .join("");
+
+  const showDirectLabels = coords.length <= 8;
+  const dotsHtml = coords
+    .map((c, idx) => {
+      const valText = metric === "rank"
+        ? `#${c.rank}`
+        : (metric === "share" ? `${c.share.toFixed(1)}%` : c.val.toLocaleString("en-US"));
+      const tooltip = `${formatDisplayDate(c.dStr)} · #${c.rank} · ${c.val.toLocaleString("en-US")}${unitSuffix} · ${c.share.toFixed(1)}%`;
+      const lblY = Math.max(14, c.y - 9);
+      const anchor = idx === 0 && coords.length > 1 ? "start" : (idx === coords.length - 1 && coords.length > 1 ? "end" : "middle");
+      return `
+        <g>
+          ${showDirectLabels ? `<text class="chart-point-label" x="${c.x.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${anchor}">${escapeHtml(valText)}</text>` : ""}
+          <circle
+            class="chart-dot"
+            cx="${c.x.toFixed(1)}"
+            cy="${c.y.toFixed(1)}"
+            r="${coords.length <= 12 ? 4.5 : 3.2}"
+            fill="${strokeColor}"
+            stroke="var(--surface)"
+            stroke-width="2"
+            data-chart-tip="${escapeHtml(tooltip)}"
+          ><title>${escapeHtml(tooltip)}</title></circle>
+        </g>
+      `;
+    })
+    .join("");
+
+  return `
+    <div class="player-chart-svg-wrap">
+      <svg class="player-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Country weekly evolution chart">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridHtml}
+        ${areasHtml}
+        ${gapsHtml.join("")}
+        ${linesHtml}
+        ${xLabelsHtml}
+        ${dotsHtml}
+      </svg>
+    </div>
+  `;
+}
+
+function renderCountryChartPanel(country) {
+  const histKey = `${state.type}_${state.category}`;
+  const histData = state.countryHistoryCache[histKey];
+
+  if (!histData && state.countryHistoryLoading) {
+    return `<div class="player-chart-box country-chart-box"><div class="player-drawer-loading">Loading country evolution...</div></div>`;
+  }
+
+  const dates = histData ? (histData.dates || []) : [];
+  const rawRows = histData && histData.countries ? (histData.countries[country.code] || []) : [];
+  const sortMode = state.countrySort;
+
+  const series = [];
+  for (const r of rawRows) {
+    let val, rank, share10;
+    if (sortMode === "top100") {
+      val = r[4]; rank = r[5]; share10 = r[6];
+    } else if (sortMode === "ranked") {
+      val = r[7]; rank = r[8]; share10 = r[9];
+    } else {
+      val = r[1]; rank = r[2]; share10 = r[3];
+    }
+    if (!rank || rank <= 0) continue;
+    series.push({ dateIdx: r[0], val: Number(val) || 0, rank: Number(rank), share: (Number(share10) || 0) / 10 });
+  }
+
+  const isRace = state.type === "race";
+  const activeMetric = state.countryChartMetric || (isRace ? "points" : "rank");
+  const primaryLabel = sortMode === "top100" ? "Top 100" : (sortMode === "ranked" ? "Ranked" : "Points");
+  const unitSuffix = sortMode === "points" ? " pts" : " pl.";
+  const criteriaTitle = sortMode === "top100" ? "Players in Top 100" : (sortMode === "ranked" ? "Ranked Players" : "Total Points");
+  const chartTitle = `${country.name} · ${isRace ? "FIP Race" : "FIP Official"} Evolution`;
+
+  const firstDate = series.length > 0 ? formatDisplayDate(dates[series[0].dateIdx]) : "";
+  const lastDate = series.length > 0 ? formatDisplayDate(dates[series[series.length - 1].dateIdx]) : "";
+  const peakRank = series.length > 0 ? Math.min(...series.map((p) => p.rank)) : null;
+  const peakVal = series.length > 0 ? Math.max(...series.map((p) => p.val)) : null;
+  const peakShare = series.length > 0 ? Math.max(...series.map((p) => p.share)) : null;
+
+  const peakBadge = activeMetric === "rank"
+    ? (peakRank !== null ? `Peak #${peakRank}` : "")
+    : activeMetric === "share"
+      ? (peakShare !== null ? `High ${peakShare.toFixed(1)}%` : "")
+      : (peakVal !== null ? `High ${peakVal.toLocaleString("en-US")}${unitSuffix}` : "");
+
+  const latestPt = series.length > 0 ? series[series.length - 1] : null;
+  const defaultReadout = latestPt
+    ? `${formatDisplayDate(dates[latestPt.dateIdx])} · #${latestPt.rank} · ${latestPt.val.toLocaleString("en-US")}${unitSuffix} · ${latestPt.share.toFixed(1)}%`
+    : "";
+
+  const ageNote = state.ageValue !== null ? " · All ages" : "";
+  const spanText = series.length > 1
+    ? `${criteriaTitle} · ${series.length} weekly snapshots (${firstDate} – ${lastDate})${ageNote}`
+    : (series.length === 1 ? `${criteriaTitle} · 1 weekly snapshot (${lastDate})${ageNote}` : `${criteriaTitle} · updates every Tuesday`);
+
+  return `
+    <div class="player-chart-box country-chart-box">
+      <div class="player-chart-header">
+        <div class="player-chart-title-wrap">
+          <div class="player-chart-title">
+            <span>${escapeHtml(chartTitle)}</span>
+            ${peakBadge ? `<span class="player-chart-peak">${escapeHtml(peakBadge)}</span>` : ""}
+          </div>
+          <span class="player-chart-sub">${escapeHtml(spanText)}</span>
+        </div>
+        <div class="player-chart-controls">
+          <span class="player-chart-readout" data-chart-readout>${escapeHtml(defaultReadout)}</span>
+          <div class="chart-metric-toggle" role="group" aria-label="Country chart metric">
+            <button type="button" class="chart-metric-btn ${activeMetric === "points" ? "active" : ""}" data-country-chart-metric="points">${escapeHtml(primaryLabel)}</button>
+            <button type="button" class="chart-metric-btn ${activeMetric === "rank" ? "active" : ""}" data-country-chart-metric="rank">Rank</button>
+            <button type="button" class="chart-metric-btn ${activeMetric === "share" ? "active" : ""}" data-country-chart-metric="share">Share %</button>
+          </div>
+        </div>
+      </div>
+      ${renderCountryEvolutionChartSvg(series, dates, activeMetric, sortMode, isRace, state.category === "women", country.code)}
+    </div>
+  `;
+}
+
+async function toggleCountryChartView(code) {
+  if (state.countryDrawerChart.has(code)) {
+    state.countryDrawerChart.delete(code);
+    render();
+    return;
+  }
+  state.countryDrawerChart.add(code);
+  render();
+  await ensureCountryHistoryData(state.type, state.category);
+  if (state.view === "countries" && state.expandedCountries.has(code) && state.countryDrawerChart.has(code)) {
+    render();
+  }
+}
+
 function renderContributorsDrawer(country) {
+  const isChartMode = state.countryDrawerChart.has(country.code);
   const playersToShow =
     state.countrySort === "top100"
       ? country.players.filter((p) => p.isTop100)
       : country.players.filter((p) => p.isRanked);
 
-  const showFilter = playersToShow.length > 8;
+  const showFilter = !isChartMode && playersToShow.length > 8;
   const topPlayerPts = playersToShow.length > 0 ? playersToShow[0].points : 0;
   const drawerTotalPts = playersToShow.reduce((acc, p) => acc + p.points, 0);
 
-  const rowsHtml = playersToShow
-    .map((p, idx) => {
-      const pctOfCountry = drawerTotalPts > 0 ? (p.points / drawerTotalPts) * 100 : 0;
-      const pctLabel = pctOfCountry >= 0.1 ? `${pctOfCountry.toFixed(1)}%` : (p.points > 0 ? "<0.1%" : "0%");
-      const barWidth = topPlayerPts > 0 ? Math.max(p.points > 0 ? 3 : 0, Math.round((p.points / topPlayerPts) * 100)) : 0;
-      const globalRankHtml = Number.isFinite(p.ranking)
-        ? `<span class="contrib-global-rank" title="World ranking">#${escapeHtml(p.ranking)}</span>`
-        : "";
+  const bodyHtml = isChartMode
+    ? renderCountryChartPanel(country)
+    : `
+      <div class="contributors-list-card">
+        ${
+          showFilter
+            ? `<div class="contributors-filter-bar">
+                 <div class="contributors-search-wrap">
+                   <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                     <circle cx="11" cy="11" r="7"></circle>
+                     <path d="m20 20-3.5-3.5"></path>
+                   </svg>
+                   <input type="search" class="contributors-filter" placeholder="Filter in ${escapeHtml(country.name)}..." autocomplete="off" />
+                 </div>
+               </div>`
+            : ""
+        }
+        <div class="contributors-list">
+          ${playersToShow
+            .map((p, idx) => {
+              const pctOfCountry = drawerTotalPts > 0 ? (p.points / drawerTotalPts) * 100 : 0;
+              const pctLabel = pctOfCountry >= 0.1 ? `${pctOfCountry.toFixed(1)}%` : (p.points > 0 ? "<0.1%" : "0%");
+              const barWidth = topPlayerPts > 0 ? Math.max(p.points > 0 ? 3 : 0, Math.round((p.points / topPlayerPts) * 100)) : 0;
+              const globalRankHtml = Number.isFinite(p.ranking)
+                ? `<span class="contrib-global-rank" title="World ranking">#${escapeHtml(p.ranking)}</span>`
+                : "";
 
-      return `
-        <div class="contributor-row" data-player-name="${escapeHtml(normalize(p.name))}">
-          <span class="contrib-pos">${idx + 1}</span>
-          <div class="contrib-name-wrap">
-            <span class="contrib-name">${escapeHtml(p.name)}</span>
-            ${globalRankHtml}
-          </div>
-          <div class="contrib-share" title="Contributes ${pctLabel} of shown points for ${escapeHtml(country.name)}">
-            <div class="contrib-share-track"><div class="contrib-share-fill" style="width:${barWidth}%"></div></div>
-            <span class="contrib-share-pct">${pctLabel}</span>
-          </div>
-          <div class="contrib-points">
-            <span class="contrib-points-val">${p.points.toLocaleString("en-US")}</span><span class="contrib-points-unit">pts</span>
-            ${formatPointsDiff(p.points_diff)}
-          </div>
+              return `
+                <div class="contributor-row" data-player-name="${escapeHtml(normalize(p.name))}">
+                  <span class="contrib-pos">${idx + 1}</span>
+                  <div class="contrib-name-wrap">
+                    <span class="contrib-name">${escapeHtml(p.name)}</span>
+                    ${globalRankHtml}
+                  </div>
+                  <div class="contrib-share" title="Contributes ${pctLabel} of shown points for ${escapeHtml(country.name)}">
+                    <div class="contrib-share-track"><div class="contrib-share-fill" style="width:${barWidth}%"></div></div>
+                    <span class="contrib-share-pct">${pctLabel}</span>
+                  </div>
+                  <div class="contrib-points">
+                    <span class="contrib-points-val">${p.points.toLocaleString("en-US")}</span><span class="contrib-points-unit">pts</span>
+                    ${formatPointsDiff(p.points_diff)}
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+          <div class="contributors-empty hidden">No players found matching that name.</div>
         </div>
-      `;
-    })
-    .join("");
+      </div>
+    `;
 
   return `
     <tr class="country-detail-row" data-detail-for="${escapeHtml(country.code)}">
@@ -1417,21 +1761,25 @@ function renderContributorsDrawer(country) {
             <span class="contributors-subtitle">
               ${playersToShow.length.toLocaleString("en-US")} ${playersToShow.length === 1 ? "player" : "players"} · ${drawerTotalPts.toLocaleString("en-US")} pts
             </span>
-            ${
-              showFilter
-                ? `<div class="contributors-search-wrap">
-                     <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                       <circle cx="11" cy="11" r="7"></circle>
-                       <path d="m20 20-3.5-3.5"></path>
-                     </svg>
-                     <input type="search" class="contributors-filter" placeholder="Filter in ${escapeHtml(country.name)}..." autocomplete="off" />
-                   </div>`
-                : ""
-            }
+            <div class="contributors-header-actions">
+              <button
+                type="button"
+                class="country-chart-btn ${isChartMode ? "is-active" : ""}"
+                data-country-chart-toggle="${escapeHtml(country.code)}"
+                aria-pressed="${isChartMode}"
+                aria-label="${isChartMode ? "Show players list" : "Show country evolution chart"}"
+                title="${isChartMode ? "Back to players list" : "Show country evolution chart"}"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3v18h18"></path>
+                  <path d="m19 9-5 5-4-4-3 3"></path>
+                </svg>
+                <span class="hide-sm">${isChartMode ? "Players" : "Evolution"}</span>
+              </button>
+            </div>
           </div>
-          <div class="contributors-list">
-            ${rowsHtml}
-            <div class="contributors-empty hidden">No players found matching that name.</div>
+          <div class="contributors-body">
+            ${bodyHtml}
           </div>
         </div>
       </td>
@@ -3493,8 +3841,12 @@ function renderTrophiesView() {
 }
 
 function toggleCountryExpand(code) {
-  if (state.expandedCountries.has(code)) state.expandedCountries.delete(code);
-  else state.expandedCountries.add(code);
+  if (state.expandedCountries.has(code)) {
+    state.expandedCountries.delete(code);
+    state.countryDrawerChart.delete(code);
+  } else {
+    state.expandedCountries.add(code);
+  }
   render();
 }
 
@@ -3555,6 +3907,7 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
     state.page = 1;
     state.expandedPlayers.clear();
     state.expandedCountries.clear();
+    state.countryDrawerChart.clear();
     state.expandedTrophyPlayers.clear();
     state.expandedEarningsPlayers.clear();
     state.expandedMatchesPlayers.clear();
@@ -3572,6 +3925,7 @@ document.querySelectorAll(".criteria-pill[data-country-sort]").forEach((btn) => 
     state.sortDir = null;
     state.page = 1;
     state.expandedCountries.clear();
+    state.countryDrawerChart.clear();
     syncAllControlsFromState();
     render();
   });
@@ -3582,9 +3936,11 @@ document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
     if (btn.dataset.type === state.type) return;
     state.type = btn.dataset.type;
     state.playerChartMetric = null;
+    state.countryChartMetric = null;
     state.page = 1;
     state.expandedPlayers.clear();
     state.expandedCountries.clear();
+    state.countryDrawerChart.clear();
     syncAllControlsFromState();
     loadCurrentData();
   });
@@ -3613,6 +3969,7 @@ document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
     state.page = 1;
     state.expandedPlayers.clear();
     state.expandedCountries.clear();
+    state.countryDrawerChart.clear();
     state.expandedTrophyPlayers.clear();
     state.expandedEarningsPlayers.clear();
     state.expandedMatchesPlayers.clear();
@@ -3668,6 +4025,23 @@ els.tbody.addEventListener("click", (e) => {
     const nextMetric = metricBtn.dataset.chartMetric;
     if (nextMetric === "points" || nextMetric === "rank") {
       state.playerChartMetric = nextMetric;
+      render();
+    }
+    return;
+  }
+  const countryChartToggle = e.target.closest("[data-country-chart-toggle]");
+  if (countryChartToggle) {
+    e.stopPropagation();
+    const code = countryChartToggle.dataset.countryChartToggle;
+    if (code) toggleCountryChartView(code);
+    return;
+  }
+  const countryMetricBtn = e.target.closest(".chart-metric-btn[data-country-chart-metric]");
+  if (countryMetricBtn) {
+    e.stopPropagation();
+    const nextMetric = countryMetricBtn.dataset.countryChartMetric;
+    if (nextMetric === "points" || nextMetric === "rank" || nextMetric === "share") {
+      state.countryChartMetric = nextMetric;
       render();
     }
     return;
