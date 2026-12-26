@@ -1323,9 +1323,7 @@ function renderContributorsDrawer(country) {
   const playersToShow =
     state.countrySort === "top100"
       ? country.players.filter((p) => p.isTop100)
-      : state.countrySort === "ranked"
-        ? country.players.filter((p) => p.isRanked)
-        : country.players;
+      : country.players.filter((p) => p.isRanked);
 
   const showFilter = playersToShow.length > 8;
   const topPlayerPts = playersToShow.length > 0 ? playersToShow[0].points : 0;

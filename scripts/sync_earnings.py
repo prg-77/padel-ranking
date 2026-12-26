@@ -49,7 +49,19 @@ ROUND_PRIORITY = {
 # Nota: Si cambian los premios en 2027, añade una nueva clave y ejecuta --recalculate.
 # ==============================================================================
 PRIZE_TABLES = {
-    "2022_2025": {
+    # Temporada inaugural 2022 (solo masculino): Major €525k, P1 €250k
+    "2022": {
+        "major": {
+            "men":   {"W": 47250, "F": 23625, "SF": 13125, "QF": 8531, "R16": 5250, "R32": 2953, "R64": 1477, "Q": 820},
+            "women": {"W": 47250, "F": 23625, "SF": 13125, "QF": 8531, "R16": 5250, "R32": 2953, "R64": 1477, "Q": 820},
+        },
+        "p1": {
+            "men":   {"W": 25000, "F": 12500, "SF": 6875, "QF": 4063, "R16": 2344, "R32": 1406, "R64": 859, "Q": 625},
+            "women": {"W": 25000, "F": 12500, "SF": 6875, "QF": 4063, "R16": 2344, "R32": 1406, "R64": 859, "Q": 625},
+        },
+    },
+    # 2023–2024: Major €525k, P1 €300k/€170k, P2 €150k/€85k, Finals €600k
+    "2023_2024": {
         "major": {
             "men":   {"W": 47250, "F": 23625, "SF": 13125, "QF": 8531, "R16": 5250, "R32": 2953, "R64": 1477, "Q": 820},
             "women": {"W": 47250, "F": 23625, "SF": 13125, "QF": 8531, "R16": 5250, "R32": 2953, "R64": 1477, "Q": 820},
@@ -67,14 +79,36 @@ PRIZE_TABLES = {
             "women": {"W": 8500,  "F": 4675, "SF": 2550, "QF": 1700, "R16": 1009, "R32": 673, "Q": 425},
         },
     },
+    # 2025: Premier Padel Official Rulebook (15/03/2025), sección 8.2
+    # Masculino y Femenino verificados al euro contra los PDFs oficiales Men's y Women's 15/03/25.
+    # Nota: Los P2 femeninos desde Asunción P2 2025 subieron a €110k (comunicado FIP 10/03/2025) vía TOURNAMENT_PRIZE_OVERRIDES.
+    "2025": {
+        "major": {
+            "men":   {"W": 48000, "F": 24000, "SF": 13325, "QF": 8660, "R16": 5330, "R32": 3410, "R64": 1935, "Q": 1250},
+            "women": {"W": 48000, "F": 24000, "SF": 13325, "QF": 8660, "R16": 5330, "R32": 3410, "R64": 1935, "Q": 1250},
+        },
+        "finals": {
+            "men":   {"W": 52500, "F": 30000, "3RD": 21000, "4TH": 13500, "SF": 17250, "QF": 7688},
+            "women": {"W": 52500, "F": 30000, "3RD": 21000, "4TH": 13500, "SF": 17250, "QF": 7688},
+        },
+        "p1": {
+            "men":   {"W": 26000, "F": 13700, "SF": 7250, "QF": 4553, "R16": 3120, "R32": 2400, "R64": 1740, "Q": 1300},
+            "women": {"W": 17000, "F": 9350,  "SF": 5100, "QF": 3506, "R16": 2125, "R32": 1105, "R64": 1105, "Q": 723},
+        },
+        "p2": {
+            "men":   {"W": 12950, "F": 7600, "SF": 4200, "QF": 2670, "R16": 2000, "R32": 1390, "Q": 955},
+            "women": {"W": 10000, "F": 5500, "SF": 3000, "QF": 2100, "R16": 1300, "R32": 875,  "Q": 463},
+        },
+    },
+    # 2026+: Premier Padel Official Rulebook v2026/2, sección 8.2
     "2026_plus": {
         "major": {
             "men":   {"W": 48700, "F": 24350, "SF": 13525, "QF": 8790, "R16": 5409, "R32": 3460, "R64": 1965, "Q": 1274},
             "women": {"W": 48700, "F": 24350, "SF": 13525, "QF": 8790, "R16": 5409, "R32": 3460, "R64": 1965, "Q": 1274},
         },
         "finals": {
-            "men":   {"W": 52500, "F": 30000, "3RD": 21000, "4TH": 13500, "SF": 17250, "QF": 7875},
-            "women": {"W": 52500, "F": 30000, "3RD": 21000, "4TH": 13500, "SF": 17250, "QF": 7875},
+            "men":   {"W": 52500, "F": 30000, "3RD": 21000, "4TH": 13500, "SF": 17250, "QF": 7688},
+            "women": {"W": 52500, "F": 30000, "3RD": 21000, "4TH": 13500, "SF": 17250, "QF": 7688},
         },
         "p1": {
             "men":   {"W": 26270, "F": 13917, "SF": 7340, "QF": 4630, "R16": 2705, "R32": 1980, "R64": 1305, "Q": 870},
@@ -87,10 +121,27 @@ PRIZE_TABLES = {
     },
 }
 
+# Excepciones por torneo concreto (clave = tournament_key).
+# - 2023-italy-major-women repartió €350.000 (2/3 de la escala FIP €525k) en el debut femenino.
+# - P2 femeninos desde Asunción P2 2025 subieron de €100.000 a €110.000 (comunicado FIP 10/03/2025).
+_WOMEN_P2_110K = {"W": 11000, "F": 6050, "SF": 3300, "QF": 2310, "R16": 1430, "R32": 963, "Q": 509}
+
+TOURNAMENT_PRIZE_OVERRIDES: dict[str, dict[str, int]] = {
+    "2023-italy-major-women": {
+        "W": 31500, "F": 15750, "SF": 8750, "QF": 5688, "R16": 3500, "R32": 1969, "R64": 984, "Q": 547,
+    },
+    "2025-asuncion-p2-women": _WOMEN_P2_110K,
+    "2025-valladolid-p2-women": _WOMEN_P2_110K,
+    "2025-bordeaux-p2-women": _WOMEN_P2_110K,
+    "2025-germany-p2-women": _WOMEN_P2_110K,
+    "2025-newgiza-p2-women": _WOMEN_P2_110K,
+}
+
 SPONSOR_NOISE = (
     "qatar airways", "cupra", "ooredoo", "ooredo", "gnp", "bnl", "emaar",
     "lotto", "oysho", "motorola razr", "banco de chile", "andalucia",
     "comunidad de", "costa daurada", "premier padel", "season", "tour",
+    "alpine", "greenweez", "betclic", "presented by belfius", "castello",
     "major", "finals", "p1", "p2",
 )
 
@@ -135,6 +186,7 @@ def canonical_tournament_slug(name: str, level: str) -> str:
     if level == "finals":
         return "finals"
     s = strip_accents_lower(name)
+    s = re.sub(r"\b20\d{2}\b", " ", s)
     for noise in SPONSOR_NOISE:
         s = re.sub(rf"\b{re.escape(noise)}\b", " ", s)
     s = " ".join(s.split())
@@ -151,13 +203,32 @@ def canonical_tournament_slug(name: str, level: str) -> str:
 
 def clean_tournament_display_name(raw_name: str, level: str) -> str:
     name = " ".join((raw_name or "").split())
+    name = re.sub(r"\s+20\d{2}$", "", name).strip()
     if not name:
         return f"Premier Padel {level.upper()}"
     return name
 
 
-def get_prize_eur(season: int, level: str, category: str, round_code: str) -> int:
-    era = "2026_plus" if int(season) >= 2026 else "2022_2025"
+def get_prize_eur(
+    season: int,
+    level: str,
+    category: str,
+    round_code: str,
+    tournament_key: str | None = None,
+) -> int:
+    if tournament_key and tournament_key in TOURNAMENT_PRIZE_OVERRIDES:
+        override_map = TOURNAMENT_PRIZE_OVERRIDES[tournament_key]
+        if round_code in override_map:
+            return int(override_map[round_code])
+    yr = int(season)
+    if yr <= 2022:
+        era = "2022"
+    elif yr <= 2024:
+        era = "2023_2024"
+    elif yr == 2025:
+        era = "2025"
+    else:
+        era = "2026_plus"
     tier_map = PRIZE_TABLES.get(era, PRIZE_TABLES["2026_plus"]).get(level, {})
     cat_map = tier_map.get(category, {})
     return int(cat_map.get(round_code, 0))
@@ -371,6 +442,7 @@ def compute_draw_earnings(
     season: int,
     level: str,
     category: str,
+    tournament_key: str | None = None,
 ) -> list[dict]:
     """
     Calcula las ganancias por jugador en un cuadro de Premier Padel siguiendo las reglas FIP:
@@ -481,7 +553,7 @@ def compute_draw_earnings(
     results: list[dict] = []
     for entry in player_state.values():
         amt = (
-            get_prize_eur(season, level, category, entry["round_reached"])
+            get_prize_eur(season, level, category, entry["round_reached"], tournament_key=tournament_key)
             if entry["played_match"]
             else 0
         )
@@ -610,8 +682,18 @@ def sync_premier_earnings(
             tkey = f"{season}-{slug}-{cat}"
             if not force:
                 exists = conn.execute(
-                    "SELECT 1 FROM premier_earnings_tournaments WHERE tournament_key = ? AND matches_count > 0",
-                    (tkey,),
+                    """
+                    SELECT 1 FROM premier_earnings_tournaments
+                    WHERE matches_count > 0
+                      AND (
+                          tournament_key = ?
+                          OR (
+                              season = ? AND category = ? AND level = ?
+                              AND ABS(julianday(end_date) - julianday(?)) <= 3
+                          )
+                      )
+                    """,
+                    (tkey, season, cat, level, end_date),
                 ).fetchone()
                 if exists:
                     skipped_draws += 1
@@ -640,7 +722,7 @@ def sync_premier_earnings(
             cat_matches = [m for m in matches if (m.get("category") or "").strip().lower() == cat]
             if not cat_matches:
                 continue
-            entries = compute_draw_earnings(cat_matches, season, level, cat)
+            entries = compute_draw_earnings(cat_matches, season, level, cat, tournament_key=tkey)
             if not entries:
                 continue
             save_tournament_earnings(
@@ -657,6 +739,197 @@ def sync_premier_earnings(
     print(f"-> Sync Earnings completado: {synced_draws} cuadros guardados, {skipped_draws} ya cacheados.")
 
 
+def deduplicate_tournaments(conn: sqlite3.Connection) -> int:
+    """
+    Normaliza claves canónicas (quitando años redundantes como 2026-malaga-2026-p1-men)
+    y elimina duplicados que correspondan al mismo torneo (misma clave canónica o mismo
+    (season, category, level) con end_date a <= 3 días).
+    En caso de colisión se prioriza source='padelapi' (IDs nativos de Padel API).
+    """
+    rows = conn.execute(
+        """
+        SELECT tournament_key, padelapi_tournament_id, season, tournament, level,
+               category, start_date, end_date, draw_size, matches_count, source, synced_at
+        FROM premier_earnings_tournaments
+        ORDER BY season ASC, end_date ASC, tournament_key ASC
+        """
+    ).fetchall()
+
+    if not rows:
+        return 0
+
+    def parse_dt(d: str) -> datetime.date | None:
+        try:
+            return datetime.date.fromisoformat((d or "")[:10])
+        except ValueError:
+            return None
+
+    # Agrupar torneos equivalentes (misma clave canónica o mismo season/cat/level y fecha <= 3 días)
+    groups: list[list[tuple]] = []
+    for r in rows:
+        tkey, tid, season, tname, level, cat, sdate, edate, dsize, mcount, src, synced = r
+        canon_key = f"{season}-{canonical_tournament_slug(tname, level)}-{cat}"
+        dt = parse_dt(edate)
+
+        placed = False
+        for grp in groups:
+            g0 = grp[0]
+            g_canon = f"{g0[2]}-{canonical_tournament_slug(g0[3], g0[4])}-{g0[5]}"
+            same_canon = (canon_key == g_canon)
+            same_slot = False
+            if g0[2] == season and g0[5] == cat and g0[4] == level and dt and parse_dt(g0[7]):
+                if abs((dt - parse_dt(g0[7])).days) <= 3:
+                    same_slot = True
+            if same_canon or same_slot:
+                grp.append(r)
+                placed = True
+                break
+        if not placed:
+            groups.append([r])
+
+    def winner_priority(r: tuple) -> tuple:
+        tkey, tid, season, tname, level, cat, sdate, edate, dsize, mcount, src, synced = r
+        canon_key = f"{season}-{canonical_tournament_slug(tname, level)}-{cat}"
+        return (
+            1 if src == "padelapi" else 0,
+            1 if mcount > 0 else 0,
+            1 if tkey == canon_key else 0,
+            mcount,
+        )
+
+    removed_dupes = 0
+    renamed_keys = 0
+
+    with conn:
+        for grp in groups:
+            grp_sorted = sorted(grp, key=winner_priority, reverse=True)
+            keep = grp_sorted[0]
+            drop_list = grp_sorted[1:]
+
+            tkey, tid, season, tname, level, cat, sdate, edate, dsize, mcount, src, synced = keep
+            clean_name = clean_tournament_display_name(tname, level)
+            target_key = f"{season}-{canonical_tournament_slug(clean_name, level)}-{cat}"
+
+            # Eliminar primero los duplicados perdedores
+            for d in drop_list:
+                dkey = d[0]
+                conn.execute("DELETE FROM premier_earnings WHERE tournament_key = ?", (dkey,))
+                conn.execute("DELETE FROM premier_earnings_tournaments WHERE tournament_key = ?", (dkey,))
+                removed_dupes += 1
+
+            # Renombrar el ganador si su clave tenía año redundante (ej. 2026-malaga-2026-p1-men -> 2026-malaga-p1-men)
+            if tkey != target_key:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO premier_earnings_tournaments (
+                        tournament_key, padelapi_tournament_id, season, tournament, level,
+                        category, start_date, end_date, draw_size, matches_count, source, synced_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (target_key, tid, season, clean_name, level, cat, sdate, edate, dsize, mcount, src, synced),
+                )
+                conn.execute(
+                    "UPDATE premier_earnings SET tournament_key = ? WHERE tournament_key = ?",
+                    (target_key, tkey),
+                )
+                conn.execute("DELETE FROM premier_earnings_tournaments WHERE tournament_key = ?", (tkey,))
+                renamed_keys += 1
+            elif tname != clean_name:
+                conn.execute(
+                    "UPDATE premier_earnings_tournaments SET tournament = ? WHERE tournament_key = ?",
+                    (clean_name, tkey),
+                )
+
+    if removed_dupes or renamed_keys:
+        print(f"[OK] Limpieza de duplicados: {removed_dupes} cuadros duplicados eliminados, {renamed_keys} claves normalizadas.")
+    return removed_dupes
+
+
+
+# Resultados oficiales verificados del partido por el 3.º/4.º puesto en Premier Padel Finals
+# (respaldo automático cuando Padel API omite el partido de consolación y deja a los 4 en 'SF')
+KNOWN_FINALS_THIRD_PLACE = {
+    (2024, "men"):   (("lebron", "di nenno"), ("gonzalez", "alonso")),
+    (2024, "women"): (("brea", "virseda"), ("salazar", "castello")),
+    (2025, "men"):   (("stupaczuk", "di nenno"), ("sanz", "navarro")),
+    (2025, "women"): (("sanchez", "josemaria"), ("ustero", "araujo")),
+    (2026, "men"):   (("galan", "chingotto"), ("stupaczuk", "sanz")),
+    (2026, "women"): (("icardo", "jensen"), ("ortega", "araujo")),
+}
+
+
+def apply_finals_third_place_fixes(conn: sqlite3.Connection) -> int:
+    """
+    Si un cuadro de Premier Padel Finals (2024+) tiene 4 jugadores en 'SF' y ninguno en '3RD'/'4TH'
+    (ocurre cuando Padel API solo trae 7 partidos sin el 3.º/4.º puesto), aplica el resultado oficial
+    verificado de 3RD (€21.000) y 4TH (€13.500) preservando los player_id originales.
+    """
+    t_rows = conn.execute(
+        """
+        SELECT tournament_key, season, category
+        FROM premier_earnings_tournaments
+        WHERE level = 'finals'
+        """
+    ).fetchall()
+
+    fixed_draws = 0
+    for tkey, season, cat in t_rows:
+        spec = KNOWN_FINALS_THIRD_PLACE.get((int(season), cat))
+        if not spec:
+            continue
+        entries = conn.execute(
+            """
+            SELECT e.player_id, COALESCE(p.name, e.player_name), e.round_reached, e.played_match
+            FROM premier_earnings e
+            LEFT JOIN players p ON p.id = e.player_id
+            WHERE e.tournament_key = ?
+            """,
+            (tkey,),
+        ).fetchall()
+
+        rounds_present = {r[2] for r in entries}
+        if "3RD" in rounds_present and "4TH" in rounds_present:
+            continue
+
+        sf_rows = [r for r in entries if r[2] == "SF"]
+        if len(sf_rows) != 4:
+            continue
+
+        winners_kw, losers_kw = spec
+        third_ids: list[int] = []
+        fourth_ids: list[int] = []
+        for pid, pname, _, played in sf_rows:
+            norm = strip_accents_lower(pname)
+            if any(kw in norm for kw in winners_kw):
+                third_ids.append(int(pid))
+            elif any(kw in norm for kw in losers_kw):
+                fourth_ids.append(int(pid))
+
+        if len(third_ids) == 2 and len(fourth_ids) == 2:
+            amt_3rd = get_prize_eur(int(season), "finals", cat, "3RD")
+            amt_4th = get_prize_eur(int(season), "finals", cat, "4TH")
+            with conn:
+                for pid in third_ids:
+                    conn.execute(
+                        "UPDATE premier_earnings SET round_reached = '3RD', amount_eur = ? WHERE tournament_key = ? AND player_id = ?",
+                        (amt_3rd, tkey, pid),
+                    )
+                for pid in fourth_ids:
+                    conn.execute(
+                        "UPDATE premier_earnings SET round_reached = '4TH', amount_eur = ? WHERE tournament_key = ? AND player_id = ?",
+                        (amt_4th, tkey, pid),
+                    )
+                conn.execute(
+                    "UPDATE premier_earnings_tournaments SET matches_count = MAX(matches_count, 8) WHERE tournament_key = ?",
+                    (tkey,),
+                )
+            fixed_draws += 1
+            print(f"[OK] Finals 3.º/4.º puesto aplicado en {tkey} (3RD=€{amt_3rd:,}, 4TH=€{amt_4th:,}).")
+
+    return fixed_draws
+
+
 def recalculate_all_earnings(conn: sqlite3.Connection) -> None:
     rows = conn.execute(
         """
@@ -669,7 +942,7 @@ def recalculate_all_earnings(conn: sqlite3.Connection) -> None:
     updated = 0
     with conn:
         for tkey, pid, rcode, played, season, level, cat in rows:
-            amt = get_prize_eur(season, level, cat, rcode) if played else 0
+            amt = get_prize_eur(season, level, cat, rcode, tournament_key=tkey) if played else 0
             conn.execute(
                 "UPDATE premier_earnings SET amount_eur = ? WHERE tournament_key = ? AND player_id = ?",
                 (amt, tkey, pid),
@@ -886,7 +1159,10 @@ def main() -> None:
     load_earnings_seed_if_needed(conn)
 
     if args.recalculate:
+        deduplicate_tournaments(conn)
+        apply_finals_third_place_fixes(conn)
         recalculate_all_earnings(conn)
+        export_earnings_seed(conn)
         export_earnings_json(conn)
         conn.close()
         return
@@ -903,6 +1179,8 @@ def main() -> None:
         after_date = (datetime.date.today() - datetime.timedelta(days=FREE_WINDOW_DAYS)).isoformat()
 
     sync_premier_earnings(conn, token, after_date=after_date, min_interval=min_interval, force=args.force)
+    deduplicate_tournaments(conn)
+    apply_finals_third_place_fixes(conn)
 
     if args.export_seed or args.backfill:
         export_earnings_seed(conn)
