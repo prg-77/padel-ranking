@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -56,24 +56,13 @@
           </svg>
           <span>Countries<span class="hide-md"> Ranking</span></span>
         </button>
-        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="trophies">
-          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-            <path d="M4 22h16"></path>
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="stats">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 20V10"></path>
+            <path d="M12 20V4"></path>
+            <path d="M6 20v-6"></path>
           </svg>
-          <span>Trophies<span class="hide-md"> Ranking</span></span>
-        </button>
-        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="earnings">
-          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M4 10h12"></path>
-            <path d="M4 14h9"></path>
-            <path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"></path>
-          </svg>
-          <span>Earnings<span class="hide-md"> Ranking</span></span>
+          <span>Stats<span class="hide-md"> Rankings</span></span>
         </button>
       </nav>
 
@@ -131,6 +120,11 @@
           <div class="segmented" id="ranking-type-segmented" role="group" aria-label="Ranking type">
             <button type="button" class="seg-btn active" data-type="official">FIP Official</button>
             <button type="button" class="seg-btn" data-type="race">FIP Race</button>
+          </div>
+          <div class="segmented hidden" id="stats-mode-segmented" role="group" aria-label="Stats ranking type">
+            <button type="button" class="seg-btn active" data-stats-mode="trophies">Trophies</button>
+            <button type="button" class="seg-btn" data-stats-mode="earnings">Earnings</button>
+            <button type="button" class="seg-btn" data-stats-mode="matches">Matches</button>
           </div>
           <div class="segmented" role="group" aria-label="Category">
             <button type="button" class="seg-btn active" data-category="men">Men</button>
@@ -380,6 +374,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

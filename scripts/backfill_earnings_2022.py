@@ -350,7 +350,8 @@ def parse_wikipedia_results_wikitext(wikitext: str, tkey: str) -> list[dict]:
             score_pairs = re.findall(r"(\d+)\s*[–\-]\s*(\d+)", score_cell)
             played_real = any((int(a) > 0 or int(b) > 0) for a, b in score_pairs)
             is_wo_only = (not played_real) and bool(re.search(r"\bW\.?\s*O\.?\b|walkover", score_cell, re.I))
-            status = "walkover" if is_wo_only else "finished"
+            is_retired = played_real and bool(re.search(r"\b(?:ret|w\.?\s*o\.?|walkover)\b", score_cell, re.I))
+            status = "walkover" if is_wo_only else ("retired" if is_retired else "finished")
 
             parsed.append({
                 "round_code": r_code,
@@ -588,6 +589,7 @@ def backfill_2022(conn: sqlite3.Connection) -> None:
                 "round_name": fip_mod.ROUND_CODE_TO_LABEL.get(m["round_code"], m["round_code"]),
                 "status": m["status"],
                 "winner": "team_1",
+                "score": m.get("score") or "",
                 "players": {
                     "team_1": t1_res,
                     "team_2": t2_res,
@@ -609,10 +611,12 @@ def backfill_2022(conn: sqlite3.Connection) -> None:
             entries=entries,
             source="wikipedia_2022",
         )
+        match_records = earn_mod.extract_draw_matches(api_matches, level, "men")
+        saved_m = earn_mod.save_tournament_matches(conn, tkey, match_records, source="wikipedia_2022")
         total_eur = sum(e["amount_eur"] for e in entries)
         flag = "" if len(api_matches) == expected_matches else f" [!] exp={expected_matches}"
         print(
-            f"  [+] {tkey:<26} | {len(api_matches):>2} part.{flag} | "
+            f"  [+] {tkey:<26} | {saved_m:>2} part.{flag} | "
             f"{len(entries):>3} jug. | €{total_eur:,}"
         )
 
@@ -632,7 +636,9 @@ def main() -> None:
     if not args.no_export:
         earn_mod.deduplicate_tournaments(conn)
         earn_mod.export_earnings_seed(conn)
+        earn_mod.export_matches_seed(conn)
         earn_mod.export_earnings_json(conn)
+        earn_mod.export_matches_json(conn)
 
     # Imprimir Top 10 de 2022 para auditoría directa
     print("\n=== TOP 10 EARNINGS 2022 (SOLO PREMIER PADEL MAIN DRAW) ===")

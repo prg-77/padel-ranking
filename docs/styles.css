@@ -598,6 +598,21 @@ body {
   color: var(--women-ink);
 }
 
+.seg-btn[data-stats-mode="earnings"].active {
+  background: var(--up);
+  color: var(--accent-ink);
+}
+
+.seg-btn[data-stats-mode="matches"].active {
+  background: #A78BFA;
+  color: #0B1020;
+}
+
+:root[data-theme="light"] .seg-btn[data-stats-mode="matches"].active {
+  background: #6D28D9;
+  color: #FFFFFF;
+}
+
 .filters-row-bottom {
   display: flex;
   align-items: center;
@@ -1280,32 +1295,36 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius-lg); }
 tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius-lg); }
 
-tbody tr:hover:not(.country-detail-row):not(.trophy-detail-row):not(.earnings-detail-row):not(.skeleton-row) td {
+tbody tr:hover:not(.country-detail-row):not(.trophy-detail-row):not(.earnings-detail-row):not(.matches-detail-row):not(.skeleton-row) td {
   background: var(--surface-hover);
 }
 
 tbody tr.country-row,
 tbody tr.trophy-row,
-tbody tr.earnings-row {
+tbody tr.earnings-row,
+tbody tr.matches-row {
   cursor: pointer;
 }
 
 tbody tr.country-row:focus-visible,
 tbody tr.trophy-row:focus-visible,
-tbody tr.earnings-row:focus-visible {
+tbody tr.earnings-row:focus-visible,
+tbody tr.matches-row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
 tbody tr.country-row.is-expanded td,
 tbody tr.trophy-row.is-expanded td,
-tbody tr.earnings-row.is-expanded td {
+tbody tr.earnings-row.is-expanded td,
+tbody tr.matches-row.is-expanded td {
   background: var(--accent-soft);
 }
 
 tbody tr.country-row.is-expanded td:first-child,
 tbody tr.trophy-row.is-expanded td:first-child,
-tbody tr.earnings-row.is-expanded td:first-child {
+tbody tr.earnings-row.is-expanded td:first-child,
+tbody tr.matches-row.is-expanded td:first-child {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
@@ -1356,20 +1375,48 @@ tbody tr.earnings-row.is-expanded td:first-child {
   font-variant-numeric: tabular-nums;
 }
 
+.col-played {
+  width: 96px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-wins {
+  width: 96px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-losses {
+  width: 96px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-winpct {
+  width: 122px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 thead th.col-rank,
 thead th.col-age,
 thead th.col-diff,
 thead th.col-players-count,
 thead th.col-tier,
 thead th.col-events,
-thead th.col-best-round {
+thead th.col-best-round,
+thead th.col-played,
+thead th.col-wins,
+thead th.col-losses {
   text-align: center;
 }
 
 thead th.col-points,
 thead th.col-trophy-total,
 thead th.col-avg-eur,
-thead th.col-earnings-total {
+thead th.col-earnings-total,
+thead th.col-winpct {
   text-align: right;
 }
 
@@ -1728,7 +1775,8 @@ thead th.col-earnings-total {
 /* Expandable Drawers (Countries & Trophies) */
 .country-detail-row td,
 .trophy-detail-row td,
-.earnings-detail-row td {
+.earnings-detail-row td,
+.matches-detail-row td {
   padding: 0;
   background: var(--surface-inset);
   border-bottom: 1px solid var(--border);
@@ -1826,12 +1874,88 @@ thead th.col-earnings-total {
   border-bottom: 1px solid var(--border);
 }
 
-.earnings-item-row:last-of-type {
+.matches-item-row {
+  display: grid;
+  grid-template-columns: 54px 78px minmax(0, 1.35fr) minmax(0, 0.95fr) 86px 84px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.62rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.earnings-item-row:last-of-type,
+.matches-item-row:last-of-type {
   border-bottom: none;
 }
 
-.earnings-item-row:hover {
+.earnings-item-row:hover,
+.matches-item-row:hover {
   background: var(--surface-hover);
+}
+
+.match-wins-val {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--up);
+  font-variant-numeric: tabular-nums;
+}
+
+.match-losses-val {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.winpct-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 62px;
+  height: 28px;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--flat-bg);
+  color: var(--text-soft);
+}
+
+.winpct-pill.is-high {
+  background: var(--up-bg);
+  color: var(--up);
+}
+
+.winpct-pill.is-mid {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.match-wl-col {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.match-wl-col .wl-w { color: var(--up); }
+.match-wl-col .wl-sep { color: var(--muted); margin: 0 2px; font-weight: 600; }
+.match-wl-col .wl-l { color: var(--down); }
+
+.mobile-winpct {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .earnings-total-val {
@@ -2127,7 +2251,7 @@ thead th.col-earnings-total {
     width: 100%;
     height: auto;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 0;
     border-top: 1px solid var(--border);
   }
@@ -2135,12 +2259,12 @@ thead th.col-earnings-total {
   .view-tab {
     height: 44px;
     justify-content: center;
-    padding: 0 0.15rem;
-    font-size: 0.73rem;
-    gap: 0.2rem;
+    padding: 0 0.25rem;
+    font-size: 0.8rem;
+    gap: 0.3rem;
   }
 
-  .tab-icon { width: 13px; height: 13px; }
+  .tab-icon { width: 15px; height: 15px; }
   .icon-btn { width: 38px; height: 38px; }
 
   /* Intro (Strict 1-line Heading on Mobile) */
@@ -2187,6 +2311,7 @@ thead th.col-earnings-total {
   /* Switchers & Inline Mobile Filter Panels (No Page Jump) */
   .filters-module { gap: 0.6rem; margin-bottom: 0.85rem; }
   .switchers-group { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  .switchers-group.has-stats-modes { grid-template-columns: 1.55fr 1fr; }
   .switchers-group.is-single { grid-template-columns: 1fr; }
   .segmented { width: 100%; min-width: 0; padding: 2px; gap: 2px; }
   .seg-btn { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 0.25rem; font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; }
@@ -2238,7 +2363,10 @@ thead th.col-earnings-total {
   th.col-tier, td.col-tier,
   th.col-events, td.col-events,
   th.col-avg-eur, td.col-avg-eur,
-  th.col-best-round, td.col-best-round {
+  th.col-best-round, td.col-best-round,
+  th.col-played, td.col-played,
+  th.col-losses, td.col-losses,
+  th.col-winpct, td.col-winpct {
     display: none;
   }
 
@@ -2247,6 +2375,8 @@ thead th.col-earnings-total {
   .col-points.col-points-country { width: 112px; padding-left: 0.2rem; }
   .col-trophy-total { width: 58px; }
   .col-earnings-total { width: 92px; }
+  .col-wins { width: 78px; text-align: right; }
+  thead th.col-wins { text-align: right; }
   .earnings-total-val { font-size: 0.85rem; }
 
   .rank-badge { min-width: 28px; height: 25px; font-size: 0.8rem; padding: 0 0.32rem; }
@@ -2371,7 +2501,8 @@ thead th.col-earnings-total {
 
   /* Compact 2-Line Mobile Trophy & Earnings Items with Uniform Badge Width (MJ/FN/P1/P2) */
   .trophy-item-row,
-  .earnings-item-row {
+  .earnings-item-row,
+  .matches-item-row {
     grid-template-columns: 34px 32px minmax(0, 1fr) auto;
     gap: 0.24rem 0.36rem;
     padding: 0.48rem 0.58rem;
@@ -2380,13 +2511,15 @@ thead th.col-earnings-total {
     font-size: 0.74rem;
   }
   .trophy-item-row .tier-badge,
-  .earnings-item-row .tier-badge {
+  .earnings-item-row .tier-badge,
+  .matches-item-row .tier-badge {
     width: 32px;
     height: 20px;
     padding: 0;
     font-size: 0.64rem;
   }
-  .earnings-amount-col {
+  .earnings-amount-col,
+  .match-wl-col {
     font-size: 0.78rem;
   }
   .tier-options .tier-badge {
@@ -2440,6 +2573,10 @@ thead th.col-earnings-total {
   .page-ellipsis { padding: 0 0.1rem; font-size: 0.78rem; }
   .page-jump { margin-left: 0.2rem; gap: 0; }
   .page-jump input { width: 44px; min-width: 44px; padding: 0 0.25rem; }
+}
+
+@media (max-width: 400px) {
+  .switchers-group.has-stats-modes { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 370px) {

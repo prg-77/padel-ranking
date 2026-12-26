@@ -1322,7 +1322,17 @@ def fetch_all_tournament_matches(widget_id: str, days: list[int], level: str) ->
             else:
                 continue
 
-            _, played_real = extract_set_pairs(t1, t2, winner_side)
+            set_pairs, played_real = extract_set_pairs(t1, t2, winner_side)
+            score_str = " / ".join(f"{a}-{b}" for a, b in set_pairs) if played_real else "W.O."
+            if not played_real:
+                m_status = "walkover"
+            else:
+                # Si el ganador no completó 2 sets reglamentarios (6+ juegos o super-tiebreak), fue retirada
+                completed_sets_won = sum(1 for a, b in set_pairs if a >= 6 and (a - b >= 2 or a == 7))
+                m_status = "finished" if completed_sets_won >= 2 else "retired"
+                if m_status == "retired" and score_str:
+                    score_str = f"{score_str} (ret)"
+
             sig_names = tuple(sorted(
                 f"{p['initial']}_{p['surname']}" for p in (t1["players"] + t2["players"])
             ))
@@ -1336,6 +1346,8 @@ def fetch_all_tournament_matches(widget_id: str, days: list[int], level: str) ->
                 "round_code": r_code,
                 "winner_side": winner_side,
                 "played_real": played_real,
+                "status": m_status,
+                "score": score_str,
                 "team_1": t1["players"],
                 "team_2": t2["players"],
             })
@@ -1374,6 +1386,7 @@ def backfill_from_catalog(
     catalog: dict[str, dict],
     overwrite_api: bool = False,
     force: bool = False,
+    matches_only: bool = False,
 ) -> None:
     resolver = PlayerResolver(conn)
     saved_draws = 0
@@ -1397,11 +1410,14 @@ def backfill_from_catalog(
                 "SELECT source, matches_count FROM premier_earnings_tournaments WHERE tournament_key = ?",
                 (tkey,),
             ).fetchone()
+            has_matches = bool(
+                conn.execute("SELECT 1 FROM premier_matches WHERE tournament_key = ?", (tkey,)).fetchone()
+            )
             if row and row[1] > 0:
                 if row[0] == "padelapi" and not overwrite_api:
                     skipped_api += 1
                     continue
-                if not force:
+                if not force and (has_matches or not matches_only and has_matches):
                     skipped_cached += 1
                     continue
             cats_needed.append((cat, tkey))
@@ -1440,35 +1456,43 @@ def backfill_from_catalog(
                     "category": cat,
                     "draw": "main",
                     "round_name": ROUND_CODE_TO_LABEL.get(m["round_code"], m["round_code"]),
-                    "status": "finished" if m["played_real"] else "walkover",
+                    "status": m.get("status") or ("finished" if m["played_real"] else "walkover"),
                     "winner": m["winner_side"],
+                    "score": m.get("score") or "",
                     "players": {"team_1": t1_resolved, "team_2": t2_resolved},
                 })
 
-            entries = earn_mod.compute_draw_earnings(api_shaped_matches, season, level, cat, tournament_key=tkey)
-            if not entries:
-                continue
+            match_records = earn_mod.extract_draw_matches(api_shaped_matches, level, cat)
+            if not matches_only:
+                entries = earn_mod.compute_draw_earnings(api_shaped_matches, season, level, cat, tournament_key=tkey)
+                if not entries:
+                    continue
 
-            earn_mod.save_tournament_earnings(
-                conn,
-                tkey=tkey,
-                tid=None,
-                season=season,
-                tname=tname,
-                level=level,
-                category=cat,
-                start_date=entry["start_date"],
-                end_date=entry["end_date"],
-                matches_count=len(api_shaped_matches),
-                entries=entries,
-                source="matchscorerlive",
-            )
-            total_eur = sum(e["amount_eur"] for e in entries)
-            saved_draws += 1
-            print(
-                f"  [+] {tkey:<34} ({widget_id}) | {len(entries):>3} jug. | "
-                f"{len(api_shaped_matches):>2} part. | €{total_eur:,}"
-            )
+                earn_mod.save_tournament_earnings(
+                    conn,
+                    tkey=tkey,
+                    tid=None,
+                    season=season,
+                    tname=tname,
+                    level=level,
+                    category=cat,
+                    start_date=entry["start_date"],
+                    end_date=entry["end_date"],
+                    matches_count=len(api_shaped_matches),
+                    entries=entries,
+                    source="matchscorerlive",
+                )
+                saved_m = earn_mod.save_tournament_matches(conn, tkey, match_records, source="matchscorerlive")
+                total_eur = sum(e["amount_eur"] for e in entries)
+                saved_draws += 1
+                print(
+                    f"  [+] {tkey:<34} ({widget_id}) | {len(entries):>3} jug. | "
+                    f"{saved_m:>2} part. | €{total_eur:,}"
+                )
+            else:
+                saved_m = earn_mod.save_tournament_matches(conn, tkey, match_records, source="matchscorerlive")
+                saved_draws += 1
+                print(f"  [+] {tkey:<34} ({widget_id}) | {saved_m:>2} partidos guardados")
 
     print(
         f"\n-> Backfill MatchScorerLive completado: {saved_draws} cuadros guardados, "
@@ -1492,6 +1516,7 @@ def main() -> None:
     parser.add_argument("--no-scan", action="store_true", help="Usa el catálogo existente sin escanear de nuevo.")
     parser.add_argument("--force", action="store_true", help="Re-descarga cuadros de MatchScorerLive ya cacheados.")
     parser.add_argument("--overwrite-api", action="store_true", help="Sobrescribe también cuadros ya traídos de Padel API.")
+    parser.add_argument("--matches-only", action="store_true", help="Solo rellena premier_matches sin modificar premier_earnings.")
     args = parser.parse_args()
 
     seasons = {int(s.strip()) for s in args.seasons.split(",") if s.strip().isdigit()}
@@ -1529,13 +1554,19 @@ def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     earn_mod.init_earnings_schema(conn)
 
-    backfill_from_catalog(conn, catalog, overwrite_api=args.overwrite_api, force=args.force)
+    backfill_from_catalog(
+        conn, catalog, overwrite_api=args.overwrite_api, force=args.force, matches_only=args.matches_only
+    )
     with conn:
         cur = conn.execute(
             """
             DELETE FROM players
             WHERE id <= -100000
               AND id NOT IN (SELECT DISTINCT player_id FROM premier_earnings)
+              AND id NOT IN (SELECT DISTINCT winner_1_id FROM premier_matches)
+              AND id NOT IN (SELECT DISTINCT winner_2_id FROM premier_matches)
+              AND id NOT IN (SELECT DISTINCT loser_1_id FROM premier_matches)
+              AND id NOT IN (SELECT DISTINCT loser_2_id FROM premier_matches)
             """
         )
         if cur.rowcount:
@@ -1543,7 +1574,9 @@ def main() -> None:
     earn_mod.deduplicate_tournaments(conn)
     earn_mod.apply_finals_third_place_fixes(conn)
     earn_mod.export_earnings_seed(conn)
+    earn_mod.export_matches_seed(conn)
     earn_mod.export_earnings_json(conn)
+    earn_mod.export_matches_json(conn)
     conn.close()
 
 

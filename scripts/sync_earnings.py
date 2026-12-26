@@ -19,9 +19,11 @@ API_RANKINGS_URL = f"{API_BASE_URL}/rankings"
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "padel.db"
 SEED_PATH = BASE_DIR / "data" / "premier_earnings_seed.json"
+MATCHES_SEED_PATH = BASE_DIR / "data" / "premier_matches_seed.json"
 API_SNAPSHOT_2026_PATH = BASE_DIR / "data" / "earnings_2026_fip_snapshot.json"
 OUT_DIR = BASE_DIR / "docs" / "data"
 EARNINGS_JSON = OUT_DIR / "earnings.json"
+MATCHES_JSON = OUT_DIR / "matches.json"
 
 CATEGORIES = ("men", "women")
 PREMIER_LEVELS = ("major", "finals", "p1", "p2")
@@ -380,6 +382,30 @@ def init_earnings_schema(conn: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_earnings_player
         ON premier_earnings (player_id);
+
+        CREATE TABLE IF NOT EXISTS premier_matches (
+            match_key TEXT PRIMARY KEY,
+            tournament_key TEXT NOT NULL,
+            round_code TEXT NOT NULL CHECK (
+                round_code IN ('F', '3RD', 'SF', 'QF', 'R16', 'R32', 'R64', 'Q')
+            ),
+            status TEXT NOT NULL CHECK (status IN ('finished', 'retired', 'walkover')),
+            winner_1_id INTEGER NOT NULL,
+            winner_2_id INTEGER NOT NULL,
+            loser_1_id INTEGER NOT NULL,
+            loser_2_id INTEGER NOT NULL,
+            score TEXT,
+            source TEXT NOT NULL DEFAULT 'padelapi',
+            FOREIGN KEY (tournament_key) REFERENCES premier_earnings_tournaments(tournament_key) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_premier_matches_tournament
+        ON premier_matches (tournament_key);
+
+        CREATE INDEX IF NOT EXISTS idx_premier_matches_w1 ON premier_matches (winner_1_id);
+        CREATE INDEX IF NOT EXISTS idx_premier_matches_w2 ON premier_matches (winner_2_id);
+        CREATE INDEX IF NOT EXISTS idx_premier_matches_l1 ON premier_matches (loser_1_id);
+        CREATE INDEX IF NOT EXISTS idx_premier_matches_l2 ON premier_matches (loser_2_id);
     """)
 
     cols = {r[1] for r in conn.execute("PRAGMA table_info(players)").fetchall()}
@@ -435,6 +461,150 @@ def normalize_match_round(match: dict, level: str) -> str | None:
     if "64" in raw_label:
         return "R64"
     return None
+
+
+def format_api_match_score(raw_score, winner_side: str, status: str) -> str:
+    if status == "walkover":
+        return "W.O."
+
+    formatted = ""
+    if isinstance(raw_score, list):
+        loser_side = "team_2" if winner_side == "team_1" else "team_1"
+        parts = []
+        for s in raw_score:
+            if isinstance(s, dict):
+                w_val = s.get(winner_side)
+                l_val = s.get(loser_side)
+                if w_val is not None and l_val is not None:
+                    parts.append(f"{w_val}-{l_val}")
+            elif isinstance(s, str) and s.strip():
+                parts.append(s.strip())
+        formatted = " / ".join(parts)
+    elif isinstance(raw_score, str):
+        formatted = raw_score.strip()
+
+    if status == "retired" and formatted and "(ret)" not in formatted.lower():
+        formatted = f"{formatted} (ret)".strip()
+    return formatted
+
+
+def extract_draw_matches(
+    matches: list[dict],
+    level: str,
+    category: str,
+) -> list[dict]:
+    """
+    Extrae partidos individuales normalizados de cuadro principal (finished, retired, walkover),
+    excluyendo byes, cancelados y partidos sin ganador válido.
+    """
+    parsed_matches = []
+    sf_loser_ids: set[int] = set()
+
+    for m in matches:
+        m_cat = (m.get("category") or "").strip().lower()
+        if m_cat and m_cat != category:
+            continue
+        draw = str(m.get("draw") or "main").strip().lower()
+        if draw == "qualy":
+            continue
+        status_raw = (m.get("status") or "").strip().lower()
+        if status_raw in ("cancelled", "not_played", "scheduled", "pending", "postponed", "bye", "live"):
+            continue
+        players_obj = m.get("players") or {}
+        t1 = players_obj.get("team_1") or []
+        t2 = players_obj.get("team_2") or []
+        if len(t1) != 2 or len(t2) != 2:
+            continue
+
+        r_code = normalize_match_round(m, level)
+        if not r_code or r_code == "Q":
+            continue
+
+        winner_side = (m.get("winner") or "").strip().lower()
+        if winner_side not in ("team_1", "team_2"):
+            continue
+
+        if status_raw in ("walkover", "wo", "w.o."):
+            norm_status = "walkover"
+        elif status_raw in ("retired", "ret"):
+            norm_status = "retired"
+        elif status_raw in ("finished", "ended", "completed", ""):
+            norm_status = "finished"
+        else:
+            continue
+
+        win_pair = t1 if winner_side == "team_1" else t2
+        lose_pair = t2 if winner_side == "team_1" else t1
+        try:
+            w1, w2 = int(win_pair[0]["id"]), int(win_pair[1]["id"])
+            l1, l2 = int(lose_pair[0]["id"]), int(lose_pair[1]["id"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if len({w1, w2, l1, l2}) != 4:
+            continue
+
+        score_str = format_api_match_score(m.get("score"), winner_side, norm_status)
+        parsed_matches.append({
+            "round_code": r_code,
+            "status": norm_status,
+            "winner_1_id": min(w1, w2),
+            "winner_2_id": max(w1, w2),
+            "loser_1_id": min(l1, l2),
+            "loser_2_id": max(l1, l2),
+            "score": score_str,
+        })
+
+        if r_code == "SF":
+            sf_loser_ids.add(l1)
+            sf_loser_ids.add(l2)
+
+    if level == "finals" and sf_loser_ids:
+        for pm in parsed_matches:
+            if pm["round_code"] == "F":
+                w_set = {pm["winner_1_id"], pm["winner_2_id"]}
+                l_set = {pm["loser_1_id"], pm["loser_2_id"]}
+                if w_set.issubset(sf_loser_ids) and l_set.issubset(sf_loser_ids):
+                    pm["round_code"] = "3RD"
+
+    return parsed_matches
+
+
+def save_tournament_matches(
+    conn: sqlite3.Connection,
+    tkey: str,
+    match_records: list[dict],
+    source: str = "padelapi",
+) -> int:
+    with conn:
+        conn.execute("DELETE FROM premier_matches WHERE tournament_key = ?", (tkey,))
+        inserted = 0
+        seen_keys: set[str] = set()
+        for m in match_records:
+            w1, w2 = int(m["winner_1_id"]), int(m["winner_2_id"])
+            l1, l2 = int(m["loser_1_id"]), int(m["loser_2_id"])
+            if len({w1, w2, l1, l2}) != 4:
+                continue
+            w_lo, w_hi = (w1, w2) if w1 < w2 else (w2, w1)
+            l_lo, l_hi = (l1, l2) if l1 < l2 else (l2, l1)
+            mkey = f"{tkey}|{m['round_code']}|{w_lo}_{w_hi}|{l_lo}_{l_hi}"
+            if mkey in seen_keys:
+                continue
+            seen_keys.add(mkey)
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO premier_matches (
+                    match_key, tournament_key, round_code, status,
+                    winner_1_id, winner_2_id, loser_1_id, loser_2_id, score, source
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    mkey, tkey, m["round_code"], m["status"],
+                    w_lo, w_hi, l_lo, l_hi, m.get("score") or "", source,
+                ),
+            )
+            inserted += 1
+    return inserted
 
 
 def compute_draw_earnings(
@@ -683,13 +853,14 @@ def sync_premier_earnings(
             if not force:
                 exists = conn.execute(
                     """
-                    SELECT 1 FROM premier_earnings_tournaments
-                    WHERE matches_count > 0
+                    SELECT 1 FROM premier_earnings_tournaments t
+                    WHERE t.matches_count > 0
+                      AND EXISTS (SELECT 1 FROM premier_matches m WHERE m.tournament_key = t.tournament_key)
                       AND (
-                          tournament_key = ?
+                          t.tournament_key = ?
                           OR (
-                              season = ? AND category = ? AND level = ?
-                              AND ABS(julianday(end_date) - julianday(?)) <= 3
+                              t.season = ? AND t.category = ? AND t.level = ?
+                              AND ABS(julianday(t.end_date) - julianday(?)) <= 3
                           )
                       )
                     """,
@@ -729,10 +900,12 @@ def sync_premier_earnings(
                 conn, tkey, int(tid), season, tname, level, cat,
                 start_date, end_date, len(cat_matches), entries, source="padelapi",
             )
+            match_records = extract_draw_matches(cat_matches, level, cat)
+            saved_m = save_tournament_matches(conn, tkey, match_records, source="padelapi")
             total_eur = sum(e["amount_eur"] for e in entries)
             synced_draws += 1
             print(
-                f"  [+] {tkey}: {len(entries)} jugadores, {len(cat_matches)} partidos, "
+                f"  [+] {tkey}: {len(entries)} jugadores, {saved_m} partidos reales, "
                 f"€{total_eur:,} repartidos"
             )
 
@@ -813,6 +986,7 @@ def deduplicate_tournaments(conn: sqlite3.Connection) -> int:
             # Eliminar primero los duplicados perdedores
             for d in drop_list:
                 dkey = d[0]
+                conn.execute("DELETE FROM premier_matches WHERE tournament_key = ?", (dkey,))
                 conn.execute("DELETE FROM premier_earnings WHERE tournament_key = ?", (dkey,))
                 conn.execute("DELETE FROM premier_earnings_tournaments WHERE tournament_key = ?", (dkey,))
                 removed_dupes += 1
@@ -833,6 +1007,27 @@ def deduplicate_tournaments(conn: sqlite3.Connection) -> int:
                     "UPDATE premier_earnings SET tournament_key = ? WHERE tournament_key = ?",
                     (target_key, tkey),
                 )
+                old_matches = conn.execute(
+                    """
+                    SELECT match_key, round_code, status, winner_1_id, winner_2_id,
+                           loser_1_id, loser_2_id, score, source
+                    FROM premier_matches WHERE tournament_key = ?
+                    """,
+                    (tkey,),
+                ).fetchall()
+                conn.execute("DELETE FROM premier_matches WHERE tournament_key = ?", (tkey,))
+                for _, rcode, st, w1, w2, l1, l2, sc, msrc in old_matches:
+                    new_mkey = f"{target_key}|{rcode}|{w1}_{w2}|{l1}_{l2}"
+                    conn.execute(
+                        """
+                        INSERT OR REPLACE INTO premier_matches (
+                            match_key, tournament_key, round_code, status,
+                            winner_1_id, winner_2_id, loser_1_id, loser_2_id, score, source
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (new_mkey, target_key, rcode, st, w1, w2, l1, l2, sc, msrc),
+                    )
                 conn.execute("DELETE FROM premier_earnings_tournaments WHERE tournament_key = ?", (tkey,))
                 renamed_keys += 1
             elif tname != clean_name:
@@ -889,7 +1084,36 @@ def apply_finals_third_place_fixes(conn: sqlite3.Connection) -> int:
         ).fetchall()
 
         rounds_present = {r[2] for r in entries}
+        has_3rd_match = bool(
+            conn.execute(
+                "SELECT 1 FROM premier_matches WHERE tournament_key = ? AND round_code = '3RD'",
+                (tkey,),
+            ).fetchone()
+        )
+        has_any_matches = bool(
+            conn.execute(
+                "SELECT 1 FROM premier_matches WHERE tournament_key = ?",
+                (tkey,),
+            ).fetchone()
+        )
+
         if "3RD" in rounds_present and "4TH" in rounds_present:
+            if has_any_matches and not has_3rd_match:
+                third_ids = sorted(int(r[0]) for r in entries if r[2] == "3RD")
+                fourth_ids = sorted(int(r[0]) for r in entries if r[2] == "4TH")
+                if len(third_ids) == 2 and len(fourth_ids) == 2:
+                    mkey = f"{tkey}|3RD|{third_ids[0]}_{third_ids[1]}|{fourth_ids[0]}_{fourth_ids[1]}"
+                    with conn:
+                        conn.execute(
+                            """
+                            INSERT OR IGNORE INTO premier_matches (
+                                match_key, tournament_key, round_code, status,
+                                winner_1_id, winner_2_id, loser_1_id, loser_2_id, score, source
+                            )
+                            VALUES (?, ?, '3RD', 'finished', ?, ?, ?, ?, '', 'verified_fix')
+                            """,
+                            (mkey, tkey, third_ids[0], third_ids[1], fourth_ids[0], fourth_ids[1]),
+                        )
             continue
 
         sf_rows = [r for r in entries if r[2] == "SF"]
@@ -907,6 +1131,8 @@ def apply_finals_third_place_fixes(conn: sqlite3.Connection) -> int:
                 fourth_ids.append(int(pid))
 
         if len(third_ids) == 2 and len(fourth_ids) == 2:
+            third_ids.sort()
+            fourth_ids.sort()
             amt_3rd = get_prize_eur(int(season), "finals", cat, "3RD")
             amt_4th = get_prize_eur(int(season), "finals", cat, "4TH")
             with conn:
@@ -924,6 +1150,18 @@ def apply_finals_third_place_fixes(conn: sqlite3.Connection) -> int:
                     "UPDATE premier_earnings_tournaments SET matches_count = MAX(matches_count, 8) WHERE tournament_key = ?",
                     (tkey,),
                 )
+                if has_any_matches and not has_3rd_match:
+                    mkey = f"{tkey}|3RD|{third_ids[0]}_{third_ids[1]}|{fourth_ids[0]}_{fourth_ids[1]}"
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO premier_matches (
+                            match_key, tournament_key, round_code, status,
+                            winner_1_id, winner_2_id, loser_1_id, loser_2_id, score, source
+                        )
+                        VALUES (?, ?, '3RD', 'finished', ?, ?, ?, ?, '', 'verified_fix')
+                        """,
+                        (mkey, tkey, third_ids[0], third_ids[1], fourth_ids[0], fourth_ids[1]),
+                    )
             fixed_draws += 1
             print(f"[OK] Finals 3.º/4.º puesto aplicado en {tkey} (3RD=€{amt_3rd:,}, 4TH=€{amt_4th:,}).")
 
@@ -1001,6 +1239,49 @@ def export_earnings_seed(conn: sqlite3.Connection) -> None:
     SEED_PATH.parent.mkdir(parents=True, exist_ok=True)
     SEED_PATH.write_text(json.dumps(seed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"-> Semilla exportada en {SEED_PATH.relative_to(BASE_DIR)} ({len(t_rows)} cuadros, {len(e_rows)} registros)")
+
+
+def export_matches_seed(conn: sqlite3.Connection) -> None:
+    """Exporta respaldo portable de partidos individuales en data/premier_matches_seed.json."""
+    m_rows = conn.execute(
+        """
+        SELECT match_key, tournament_key, round_code, status,
+               winner_1_id, winner_2_id, loser_1_id, loser_2_id, score, source
+        FROM premier_matches
+        ORDER BY tournament_key ASC, match_key ASC
+        """
+    ).fetchall()
+    if not m_rows:
+        return
+    seed = {
+        "exported_at": datetime.date.today().isoformat(),
+        "matches": [list(r) for r in m_rows],
+    }
+    MATCHES_SEED_PATH.parent.mkdir(parents=True, exist_ok=True)
+    MATCHES_SEED_PATH.write_text(json.dumps(seed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"-> Semilla de partidos exportada en {MATCHES_SEED_PATH.relative_to(BASE_DIR)} ({len(m_rows)} partidos)")
+
+
+def load_matches_seed_if_needed(conn: sqlite3.Connection) -> None:
+    if not MATCHES_SEED_PATH.exists():
+        return
+    existing = conn.execute("SELECT COUNT(*) FROM premier_matches").fetchone()[0]
+    if existing > 0:
+        return
+    data = json.loads(MATCHES_SEED_PATH.read_text(encoding="utf-8"))
+    with conn:
+        for m in data.get("matches", []):
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO premier_matches (
+                    match_key, tournament_key, round_code, status,
+                    winner_1_id, winner_2_id, loser_1_id, loser_2_id, score, source
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                tuple(m),
+            )
+    print(f"[OK] Semilla de partidos cargada desde {MATCHES_SEED_PATH.relative_to(BASE_DIR)}")
 
 
 def load_earnings_seed_if_needed(conn: sqlite3.Connection) -> None:
@@ -1142,6 +1423,168 @@ def export_earnings_json(conn: sqlite3.Connection) -> None:
     )
 
 
+def export_matches_json(conn: sqlite3.Connection) -> None:
+    """
+    Exporta docs/data/matches.json con el resumen W-L por torneo y jugador (solo cuadro principal):
+    - Cuenta finished + retired como victorias/derrotas reales; guarda walkovers aparte (woW, woL).
+    - Formato compacto:
+      - tournaments: [{k, s, n, l, c, d}]
+      - players: {id: {n, c, nat, ret}}
+      - entries: [[tIdx, playerId, wins, losses, woWins, woLosses, roundCode, partnerName], ...]
+    """
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    t_rows = conn.execute(
+        """
+        SELECT t.tournament_key, t.season, t.tournament, t.level, t.category, t.end_date
+        FROM premier_earnings_tournaments t
+        WHERE EXISTS (SELECT 1 FROM premier_matches m WHERE m.tournament_key = t.tournament_key)
+        ORDER BY t.end_date DESC, t.season DESC, t.tournament ASC
+        """
+    ).fetchall()
+
+    if not t_rows:
+        return
+
+    tournaments_out = []
+    tkey_to_idx: dict[str, int] = {}
+    tkey_cat: dict[str, str] = {}
+    seasons_set: set[int] = set()
+    latest_date = ""
+
+    for idx, (tkey, season, tname, level, cat, edate) in enumerate(t_rows):
+        tkey_to_idx[tkey] = idx
+        tkey_cat[tkey] = cat
+        seasons_set.add(int(season))
+        if edate and edate > latest_date:
+            latest_date = edate
+        tournaments_out.append({
+            "k": tkey,
+            "s": int(season),
+            "n": tname,
+            "l": level,
+            "c": cat,
+            "d": edate,
+        })
+
+    # Metadatos de jugadores desde players y premier_earnings (para nombre/bandera/ronda/pareja)
+    player_info: dict[int, tuple[str, str, int]] = {}
+    for pid, name, nat, is_ret in conn.execute(
+        "SELECT id, name, UPPER(COALESCE(nationality, '')), COALESCE(is_retired, 0) FROM players"
+    ).fetchall():
+        player_info[int(pid)] = (name or f"Player #{pid}", nat or "", 1 if is_ret else 0)
+
+    earn_lookup: dict[tuple[str, int], tuple[str, str]] = {}
+    for tkey, pid, rcode, pname, partner_name in conn.execute(
+        """
+        SELECT e.tournament_key, e.player_id, e.round_reached,
+               COALESCE(p.name, e.player_name),
+               COALESCE(pp.name, e.partner_name, '')
+        FROM premier_earnings e
+        LEFT JOIN players p ON p.id = e.player_id
+        LEFT JOIN players pp ON pp.id = e.partner_id
+        """
+    ).fetchall():
+        earn_lookup[(tkey, int(pid))] = (rcode, partner_name or "")
+        if int(pid) not in player_info and pname:
+            player_info[int(pid)] = (pname, "", 0)
+
+    # Agregar partidos reales (finished + retired) y W.O. por (tournament_key, player_id)
+    agg: dict[tuple[str, int], dict] = {}
+    total_real_matches = 0
+
+    def ensure_rec(tkey: str, pid: int, partner_id: int) -> dict:
+        key = (tkey, pid)
+        rec = agg.get(key)
+        if rec is None:
+            rec = {
+                "w": 0, "l": 0, "wo_w": 0, "wo_l": 0,
+                "best_round": "", "partner_id": partner_id,
+            }
+            agg[key] = rec
+        return rec
+
+    next_round_map = {"F": "W", "3RD": "3RD", "SF": "F", "QF": "SF", "R16": "QF", "R32": "R16", "R64": "R32"}
+    lose_round_map = {"F": "F", "3RD": "4TH", "SF": "SF", "QF": "QF", "R16": "R16", "R32": "R32", "R64": "R64"}
+
+    m_rows = conn.execute(
+        """
+        SELECT tournament_key, round_code, status, winner_1_id, winner_2_id, loser_1_id, loser_2_id
+        FROM premier_matches
+        """
+    ).fetchall()
+
+    for tkey, rcode, status, w1, w2, l1, l2 in m_rows:
+        if tkey not in tkey_to_idx:
+            continue
+        is_real = status in ("finished", "retired")
+        if is_real:
+            total_real_matches += 1
+
+        w_reached = next_round_map.get(rcode, rcode)
+        l_reached = lose_round_map.get(rcode, rcode)
+
+        for pid, partner_id in ((int(w1), int(w2)), (int(w2), int(w1))):
+            rec = ensure_rec(tkey, pid, partner_id)
+            if is_real:
+                rec["w"] += 1
+            else:
+                rec["wo_w"] += 1
+            if ROUND_PRIORITY.get(w_reached, 0) > ROUND_PRIORITY.get(rec["best_round"], 0):
+                rec["best_round"] = w_reached
+
+        for pid, partner_id in ((int(l1), int(l2)), (int(l2), int(l1))):
+            rec = ensure_rec(tkey, pid, partner_id)
+            if is_real:
+                rec["l"] += 1
+            else:
+                rec["wo_l"] += 1
+            if ROUND_PRIORITY.get(l_reached, 0) > ROUND_PRIORITY.get(rec["best_round"], 0):
+                rec["best_round"] = l_reached
+
+    players_out: dict[str, dict] = {}
+    entries_out: list[list] = []
+
+    for (tkey, pid), rec in sorted(
+        agg.items(),
+        key=lambda kv: (tkey_to_idx[kv[0][0]], -(kv[1]["w"]), kv[1]["l"], kv[0][1]),
+    ):
+        if rec["w"] == 0 and rec["l"] == 0:
+            continue
+        t_idx = tkey_to_idx[tkey]
+        cat = tkey_cat[tkey]
+        pid_str = str(pid)
+        if pid_str not in players_out:
+            dname, nat, is_ret = player_info.get(pid, (f"Player #{pid}", "", 0))
+            players_out[pid_str] = {"n": dname, "c": cat, "nat": nat, "ret": is_ret}
+
+        e_round, e_partner = earn_lookup.get((tkey, pid), ("", ""))
+        rcode_out = e_round or rec["best_round"] or "R32"
+        partner_name = e_partner or player_info.get(rec["partner_id"], ("", "", 0))[0]
+        entries_out.append([
+            t_idx, pid, rec["w"], rec["l"], rec["wo_w"], rec["wo_l"], rcode_out, partner_name
+        ])
+
+    payload = {
+        "updated_at": latest_date or datetime.date.today().isoformat(),
+        "seasons": sorted(seasons_set, reverse=True),
+        "total_tournaments": len(tournaments_out),
+        "total_matches": total_real_matches,
+        "tournaments": tournaments_out,
+        "players": players_out,
+        "entries": entries_out,
+    }
+    MATCHES_JSON.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    size_kb = MATCHES_JSON.stat().st_size / 1024.0
+    print(
+        f"-> Exportado {MATCHES_JSON.relative_to(BASE_DIR)} "
+        f"({len(tournaments_out)} cuadros, {total_real_matches} partidos reales, "
+        f"{len(players_out)} jugadores, {len(entries_out)} registros, {size_kb:.1f} KB)"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Sincroniza y exporta earnings torneo a torneo de Premier Padel.")
     parser.add_argument("--backfill", action="store_true", help="Descarga histórico completo desde --from-season (requiere plan Plus/Pro).")
@@ -1157,13 +1600,16 @@ def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     init_earnings_schema(conn)
     load_earnings_seed_if_needed(conn)
+    load_matches_seed_if_needed(conn)
 
     if args.recalculate:
         deduplicate_tournaments(conn)
         apply_finals_third_place_fixes(conn)
         recalculate_all_earnings(conn)
         export_earnings_seed(conn)
+        export_matches_seed(conn)
         export_earnings_json(conn)
+        export_matches_json(conn)
         conn.close()
         return
 
@@ -1184,8 +1630,10 @@ def main() -> None:
 
     if args.export_seed or args.backfill:
         export_earnings_seed(conn)
+        export_matches_seed(conn)
 
     export_earnings_json(conn)
+    export_matches_json(conn)
     conn.close()
 
 

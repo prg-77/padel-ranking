@@ -2,7 +2,8 @@ const PAGE_SIZE = 50;
 const mobileMediaQuery = window.matchMedia("(max-width: 640px)");
 
 const state = {
-  view: "players", // "players" | "countries" | "trophies" | "earnings"
+  view: "players", // "players" | "countries" | "stats"
+  statsMode: "trophies", // "trophies" | "earnings" | "matches"
   countrySort: "points", // "points" | "top100" | "ranked"
   type: "official", // "official" | "race"
   category: "men", // "men" | "women"
@@ -19,6 +20,7 @@ const state = {
   cache: {},
   trophiesData: null,
   earningsData: null,
+  matchesData: null,
   countriesList: [],
   countryQuery: "",
   countryOpen: false,
@@ -29,6 +31,7 @@ const state = {
   expandedCountries: new Set(),
   expandedTrophyPlayers: new Set(),
   expandedEarningsPlayers: new Set(),
+  expandedMatchesPlayers: new Set(),
 };
 
 const els = {
@@ -49,6 +52,7 @@ const els = {
   spot3Sub: document.getElementById("spot-3-sub"),
   switchersGroup: document.getElementById("switchers-group"),
   rankingTypeSegmented: document.getElementById("ranking-type-segmented"),
+  statsModeSegmented: document.getElementById("stats-mode-segmented"),
   search: document.getElementById("search-input"),
   filtersSecondary: document.getElementById("filters-secondary"),
   filtersSecondaryInner: document.getElementById("filters-secondary-inner"),
@@ -177,7 +181,19 @@ function formatRoundBadge(roundCode, compact = false) {
 }
 
 function isPremierEventView(view = state.view) {
-  return view === "trophies" || view === "earnings";
+  return view === "stats";
+}
+
+function isTrophiesActive() {
+  return state.view === "stats" && state.statsMode === "trophies";
+}
+
+function isEarningsActive() {
+  return state.view === "stats" && state.statsMode === "earnings";
+}
+
+function isMatchesActive() {
+  return state.view === "stats" && state.statsMode === "matches";
 }
 
 /* ==========================================================================
@@ -185,8 +201,8 @@ function isPremierEventView(view = state.view) {
    ========================================================================== */
 function getVisibleColspan(view = state.view) {
   if (mobileMediaQuery.matches) return 3;
-  if (view === "trophies") return 7;
-  if (view === "earnings") return 6;
+  if (view === "trophies" || (view === "stats" && state.statsMode === "trophies")) return 7;
+  if (view === "earnings" || view === "matches" || (view === "stats" && (state.statsMode === "earnings" || state.statsMode === "matches"))) return 6;
   return view === "countries" ? 5 : 6;
 }
 
@@ -371,7 +387,15 @@ function readStateFromUrl() {
   const params = new URLSearchParams(window.location.search);
 
   const view = params.get("view");
-  if (view === "players" || view === "countries" || view === "trophies" || view === "earnings") state.view = view;
+  if (view === "players" || view === "countries" || view === "stats") {
+    state.view = view;
+  } else if (view === "trophies" || view === "earnings" || view === "matches") {
+    state.view = "stats";
+    state.statsMode = view;
+  }
+
+  const stat = params.get("stat");
+  if (stat === "trophies" || stat === "earnings" || stat === "matches") state.statsMode = stat;
 
   const type = params.get("type");
   if (type === "official" || type === "race") state.type = type;
@@ -424,7 +448,7 @@ function readStateFromUrl() {
   const sort = params.get("sort");
   if (sort && sort.includes(":")) {
     const [col, dir] = sort.split(":");
-    const allowedCols = ["ranking", "age", "diff", "points", "secondary", "metric", "major", "finals", "p1", "p2", "total", "events", "avg"];
+    const allowedCols = ["ranking", "age", "diff", "points", "secondary", "metric", "major", "finals", "p1", "p2", "total", "events", "avg", "played", "wins", "losses", "winpct"];
     if (allowedCols.includes(col) && (dir === "asc" || dir === "desc")) {
       state.sortBy = col;
       state.sortDir = dir;
@@ -440,6 +464,7 @@ function readStateFromUrl() {
 function syncUrlFromState() {
   const params = new URLSearchParams();
   if (state.view !== "players") params.set("view", state.view);
+  if (state.view === "stats" && state.statsMode !== "trophies") params.set("stat", state.statsMode);
   if (!isPremierEventView() && state.type !== "official") params.set("type", state.type);
   if (state.category !== "men") params.set("cat", state.category);
   if (state.view === "countries" && state.countrySort !== "points") params.set("csort", state.countrySort);
@@ -489,6 +514,7 @@ function toggleColumnSort(col) {
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
+  state.expandedMatchesPlayers.clear();
   render();
 }
 
@@ -577,7 +603,7 @@ function resetAllFilters() {
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
-  state.expandedEarningsPlayers.clear();
+  state.expandedMatchesPlayers.clear();
 
   updateAgeTrigger();
   updateCountryTrigger();
@@ -816,7 +842,13 @@ function updateYearTrigger() {
 }
 
 function getActiveEventTournaments(category) {
-  if (state.view === "earnings") {
+  if (isMatchesActive()) {
+    if (!state.matchesData) return [];
+    return (state.matchesData.tournaments || [])
+      .filter((t) => t.c === category)
+      .map((t) => ({ season: t.s, level: t.l, category: t.c }));
+  }
+  if (isEarningsActive()) {
     if (!state.earningsData) return [];
     return (state.earningsData.tournaments || [])
       .filter((t) => t.c === category)
@@ -896,6 +928,7 @@ function selectTrophyYear(val) {
   state.page = 1;
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
+  state.expandedMatchesPlayers.clear();
   updateYearTrigger();
   closeYearDropdown();
   render();
@@ -984,7 +1017,8 @@ function toggleTrophyTier(val) {
     state.trophyTiers.clear();
     state.page = 1;
     state.expandedTrophyPlayers.clear();
-  state.expandedEarningsPlayers.clear();
+    state.expandedEarningsPlayers.clear();
+    state.expandedMatchesPlayers.clear();
     renderTierOptions();
     render();
     return;
@@ -1002,6 +1036,7 @@ function toggleTrophyTier(val) {
   state.page = 1;
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
+  state.expandedMatchesPlayers.clear();
   renderTierOptions();
   render();
 }
@@ -1011,6 +1046,7 @@ function clearTrophyTiers() {
   state.page = 1;
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
+  state.expandedMatchesPlayers.clear();
   updateTierTrigger();
   closeTierDropdown();
   render();
@@ -1065,6 +1101,7 @@ function goToPage(target) {
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
+  state.expandedMatchesPlayers.clear();
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1861,6 +1898,339 @@ function toggleEarningsPlayerExpand(pid) {
 }
 
 /* ==========================================================================
+   Matches (W-L) Aggregation, Spotlight, Drawer & View Rendering
+   ========================================================================== */
+function formatWinPct(pct) {
+  const n = Number(pct);
+  if (!Number.isFinite(n)) return "0.0%";
+  return `${n.toFixed(1)}%`;
+}
+
+function buildMatchesLeaderboard(data, category, yearFilter, activeTiersSet) {
+  const tournaments = data.tournaments || [];
+  const playersMeta = data.players || {};
+  const entries = data.entries || [];
+  const hasTierFilter = activeTiersSet.size > 0 && activeTiersSet.size < TIER_ORDER.length;
+
+  const allowedTournamentIndices = new Set();
+  const scopedTournaments = [];
+  for (let i = 0; i < tournaments.length; i++) {
+    const t = tournaments[i];
+    if (t.c !== category) continue;
+    if (yearFilter !== "all" && String(t.s) !== yearFilter) continue;
+    if (hasTierFilter && !activeTiersSet.has(t.l)) continue;
+    allowedTournamentIndices.add(i);
+    scopedTournaments.push(t);
+  }
+
+  const map = new Map();
+  let totalPlayerWins = 0;
+
+  for (const row of entries) {
+    const [tIdx, pidRaw, wRaw, lRaw, woWRaw, woLRaw, roundCode, partnerName] = row;
+    if (!allowedTournamentIndices.has(tIdx)) continue;
+    const t = tournaments[tIdx];
+    const w = Number(wRaw) || 0;
+    const l = Number(lRaw) || 0;
+    if (w === 0 && l === 0) continue;
+
+    const woW = Number(woWRaw) || 0;
+    const woL = Number(woLRaw) || 0;
+    const pid = String(pidRaw);
+    const meta = playersMeta[pid] || {};
+    totalPlayerWins += w;
+
+    let entry = map.get(pid);
+    if (!entry) {
+      entry = {
+        id: pid,
+        name: meta.n || `Player #${pid}`,
+        nationality: (meta.nat || "").trim().toUpperCase(),
+        is_retired: Boolean(meta.ret),
+        wins: 0,
+        losses: 0,
+        played: 0,
+        winPct: 0,
+        woWins: 0,
+        woLosses: 0,
+        events: 0,
+        items: [],
+      };
+      map.set(pid, entry);
+    }
+
+    entry.wins += w;
+    entry.losses += l;
+    entry.played += w + l;
+    entry.woWins += woW;
+    entry.woLosses += woL;
+    entry.events += 1;
+    entry.items.push({
+      season: t.s,
+      tournament: t.n,
+      level: t.l,
+      end_date: t.d || "",
+      wins: w,
+      losses: l,
+      woWins: woW,
+      woLosses: woL,
+      round: roundCode || "",
+      partner: partnerName || "",
+    });
+  }
+
+  const list = [...map.values()];
+  for (const item of list) {
+    item.winPct = item.played > 0 ? (item.wins / item.played) * 100 : 0;
+    item.items.sort((a, b) => b.end_date.localeCompare(a.end_date) || b.wins - a.wins || a.tournament.localeCompare(b.tournament, "en"));
+  }
+
+  list.sort((a, b) =>
+    b.wins - a.wins ||
+    b.winPct - a.winPct ||
+    a.losses - b.losses ||
+    a.name.localeCompare(b.name, "en")
+  );
+
+  let prevSig = "";
+  let currentRank = 0;
+  const ranked = list.map((item, idx) => {
+    const sig = `${item.wins}|${item.losses}`;
+    if (sig !== prevSig) {
+      currentRank = idx + 1;
+      prevSig = sig;
+    }
+    return { ...item, rank: currentRank };
+  });
+
+  // Cada partido de parejas aporta 2 victorias individuales -> dividir entre 2
+  const totalMatches = Math.round(totalPlayerWins / 2);
+  return { ranked, scopedTournaments, totalMatches };
+}
+
+function renderMatchesSpotlight(allRanked, scopedTournaments, totalMatches) {
+  const leader = allRanked[0];
+  els.spot1Label.textContent = "Most Wins";
+  if (leader) {
+    const tied = allRanked.filter((p) => p.wins === leader.wins && p.losses === leader.losses);
+    const showList = tied.length > 1 && tied.length <= 2 ? tied : [leader];
+    els.spot1Value.innerHTML = renderSpotlightLeadersHtml(showList);
+    els.spot1Sub.innerHTML = `<strong>${leader.wins}W – ${leader.losses}L</strong> · ${escapeHtml(formatWinPct(leader.winPct))} (${leader.played} played)`;
+  } else {
+    els.spot1Value.textContent = "—";
+    els.spot1Sub.textContent = "No matches recorded for this filter";
+  }
+
+  const hasTierFilter = state.trophyTiers.size > 0 && state.trophyTiers.size < TIER_ORDER.length;
+  let minThreshold = (state.trophyYear === "all" && !hasTierFilter) ? 15 : 6;
+  let eligible = allRanked.filter((p) => p.played >= minThreshold);
+  if (eligible.length === 0) {
+    minThreshold = 3;
+    eligible = allRanked.filter((p) => p.played >= minThreshold);
+  }
+  if (eligible.length === 0) {
+    minThreshold = 1;
+    eligible = allRanked;
+  }
+
+  const byPct = [...eligible].sort((a, b) => b.winPct - a.winPct || b.wins - a.wins || a.name.localeCompare(b.name, "en"));
+  const pctLeader = byPct[0];
+  els.spot2Label.textContent = "Best Win Rate";
+  if (pctLeader) {
+    const tiedPct = byPct.filter((p) => Math.abs(p.winPct - pctLeader.winPct) < 0.05 && p.wins === pctLeader.wins);
+    const showPct = tiedPct.length > 1 && tiedPct.length <= 2 ? tiedPct : [pctLeader];
+    els.spot2Value.innerHTML = renderSpotlightLeadersHtml(showPct);
+    const minNote = minThreshold > 1 ? ` · min. ${minThreshold}` : "";
+    els.spot2Sub.innerHTML = `<strong>${escapeHtml(formatWinPct(pctLeader.winPct))}</strong> · ${pctLeader.wins}W–${pctLeader.losses}L${minNote}`;
+  } else {
+    els.spot2Value.textContent = "—";
+    els.spot2Sub.textContent = "No data";
+  }
+
+  const yearsAvail = getAvailableEventYears(state.category);
+  const spanLabel = yearsAvail.length > 1
+    ? `Main Draw ${yearsAvail[yearsAvail.length - 1]}–${yearsAvail[0]}`
+    : "Premier Padel Main Draw";
+
+  els.spot3Label.textContent = state.trophyYear === "all" ? spanLabel : `Season ${state.trophyYear}`;
+  els.spot3Value.textContent = `${totalMatches.toLocaleString("en-US")} ${totalMatches === 1 ? "match" : "matches"}`;
+  els.spot3Sub.innerHTML = `<strong>${scopedTournaments.length} ${scopedTournaments.length === 1 ? "tournament" : "tournaments"}</strong> · ${allRanked.length.toLocaleString("en-US")} players`;
+}
+
+function renderMatchesDrawer(player) {
+  const showFilter = player.items.length > 8;
+  const woTotal = (player.woWins || 0) + (player.woLosses || 0);
+  const woNote = woTotal > 0 ? ` · ${woTotal} W.O. excl.` : "";
+  const rowsHtml = player.items
+    .map((item) => {
+      const fullTier = TIER_LABELS[item.level] || item.level;
+      const shortTier = TIER_SHORT_LABELS[item.level] || fullTier;
+      const partnerFull = item.partner ? `With ${item.partner}` : "";
+      const partnerCompact = item.partner ? `w/ ${formatCompactName(item.partner)}` : "";
+      const roundFull = ROUND_LABELS[item.round] || item.round;
+      const searchBlob = normalize(`${item.tournament} ${item.season} ${item.level} ${item.partner} ${roundFull}`);
+      return `
+        <div class="matches-item-row" data-matches-search="${escapeHtml(searchBlob)}">
+          <span class="trophy-year-tag">${escapeHtml(item.season)}</span>
+          <span class="tier-badge tier-${escapeHtml(item.level)}"><span class="hide-sm">${escapeHtml(fullTier)}</span><span class="show-sm">${escapeHtml(shortTier)}</span></span>
+          <div class="trophy-event-col">
+            <span class="trophy-event-name" title="${escapeHtml(item.tournament)}">${escapeHtml(item.tournament)}</span>
+          </div>
+          <span class="trophy-partner-col hide-sm">${escapeHtml(partnerFull)}</span>
+          <span class="hide-sm" style="text-align:center">${formatRoundBadge(item.round)}</span>
+          <span class="match-wl-col"><span class="wl-w">${item.wins}W</span><span class="wl-sep">-</span><span class="wl-l">${item.losses}L</span></span>
+          <div class="trophy-mobile-details show-sm">
+            ${partnerCompact ? `<span class="trophy-mobile-partner" title="${escapeHtml(partnerFull)}">${escapeHtml(partnerCompact)}</span>` : "<span></span>"}
+            <span class="trophy-mobile-vs">${escapeHtml(roundFull)}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  return `
+    <tr class="matches-detail-row" data-detail-for="${escapeHtml(player.id)}">
+      <td colspan="${getVisibleColspan("matches")}">
+        <div class="trophy-cabinet-panel">
+          <div class="trophy-cabinet-header">
+            <span class="trophy-cabinet-subtitle">
+              ${player.wins}W – ${player.losses}L (${escapeHtml(formatWinPct(player.winPct))}) across ${player.events} ${player.events === 1 ? "tournament" : "tournaments"}${escapeHtml(woNote)}
+            </span>
+            ${
+              showFilter
+                ? `<div class="contributors-search-wrap">
+                     <svg class="input-icon small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                       <circle cx="11" cy="11" r="7"></circle>
+                       <path d="m20 20-3.5-3.5"></path>
+                     </svg>
+                     <input type="search" class="matches-drawer-filter trophy-drawer-filter" placeholder="Filter tournament, year or partner..." autocomplete="off" />
+                   </div>`
+                : ""
+            }
+          </div>
+          <div class="trophy-cabinet-list">
+            ${rowsHtml}
+            <div class="contributors-empty hidden">No tournaments found matching that search.</div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function renderMatchesView() {
+  const data = state.matchesData;
+  if (!data) return;
+
+  renderYearOptions();
+  renderTierOptions();
+
+  els.thead.innerHTML = `
+    <tr>
+      <th class="col-rank" ${ariaSortAttr("ranking")}>${sortHeaderHtml("ranking", '<span class="hide-sm">Pos.</span><span class="show-sm">#</span>')}</th>
+      <th class="col-name">Player</th>
+      <th class="col-played" ${ariaSortAttr("played")}>${sortHeaderHtml("played", "Played")}</th>
+      <th class="col-wins" ${ariaSortAttr("wins")}>${sortHeaderHtml("wins", "Wins")}</th>
+      <th class="col-losses" ${ariaSortAttr("losses")}>${sortHeaderHtml("losses", "Losses")}</th>
+      <th class="col-winpct" ${ariaSortAttr("winpct")}>${sortHeaderHtml("winpct", "Win %")}</th>
+    </tr>
+  `;
+
+  const { ranked: allRanked, scopedTournaments, totalMatches } = buildMatchesLeaderboard(
+    data,
+    state.category,
+    state.trophyYear,
+    state.trophyTiers
+  );
+  buildCountriesList(allRanked);
+
+  const q = normalize(state.search.trim());
+  let filtered = allRanked.filter((p) => {
+    if (state.country && p.nationality !== state.country) return false;
+    if (q) {
+      const nameMatch = normalize(p.name).includes(q);
+      const tournamentMatch = p.items.some((it) => normalize(`${it.tournament} ${it.season}`).includes(q));
+      if (!nameMatch && !tournamentMatch) return false;
+    }
+    return true;
+  });
+
+  if (state.sortBy && state.sortDir) {
+    filtered = [...filtered].sort((a, b) => {
+      let cmp = 0;
+      if (state.sortBy === "ranking") cmp = compareNullableNumber(a.rank, b.rank, state.sortDir);
+      else if (state.sortBy === "played") cmp = compareNullableNumber(a.played, b.played, state.sortDir);
+      else if (state.sortBy === "wins") cmp = compareNullableNumber(a.wins, b.wins, state.sortDir);
+      else if (state.sortBy === "losses") cmp = compareNullableNumber(a.losses, b.losses, state.sortDir);
+      else if (state.sortBy === "winpct") cmp = compareNullableNumber(a.winPct, b.winPct, state.sortDir);
+      return cmp !== 0 ? cmp : (a.rank - b.rank);
+    });
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+
+  const start = (state.page - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  updateHeading(data.updated_at);
+  els.metaInfo.textContent = `Updated ${formatDisplayDate(data.updated_at)} · Main Draw W-L (W.O. excluded)`;
+  renderMatchesSpotlight(allRanked, scopedTournaments, totalMatches);
+  renderActiveChips();
+
+  if (slice.length === 0) {
+    renderEmptyRow("matches", "No players match the selected filters.");
+  } else {
+    els.tbody.innerHTML = slice
+      .map((p) => {
+        const isExpanded = state.expandedMatchesPlayers.has(p.id);
+        const pctCls = p.winPct >= 70 ? "is-high" : (p.winPct >= 50 ? "is-mid" : "");
+        const mobileSub = `${p.played} played · ${p.losses} L · ${p.events} ev.`;
+
+        const rowHtml = `
+      <tr class="matches-row ${isExpanded ? "is-expanded" : ""}" data-matches-player-id="${escapeHtml(p.id)}" tabindex="0" aria-expanded="${isExpanded}">
+        <td class="col-rank">${formatRankBadge(p.rank)}</td>
+        <td>
+          <div class="trophy-player-cell">
+            <svg class="expand-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            </svg>
+            <div class="trophy-player-stack">
+              <div class="trophy-player-line">
+                ${p.nationality ? flagImgHtml(p.nationality, "flag-sm") : ""}
+                <span class="player-name">${escapeHtml(p.name)}</span>
+                ${p.is_retired ? '<span class="retired-tag">Retired</span>' : ""}
+              </div>
+              <span class="mobile-meta">${escapeHtml(mobileSub)}</span>
+            </div>
+          </div>
+        </td>
+        <td class="col-played"><span class="players-pill">${p.played}</span></td>
+        <td class="col-wins">
+          <span class="match-wins-val">${p.wins}</span>
+          <span class="mobile-winpct show-sm">${escapeHtml(formatWinPct(p.winPct))}</span>
+        </td>
+        <td class="col-losses"><span class="match-losses-val">${p.losses}</span></td>
+        <td class="col-winpct"><span class="winpct-pill ${pctCls}">${escapeHtml(formatWinPct(p.winPct))}</span></td>
+      </tr>
+    `;
+
+        return isExpanded ? rowHtml + renderMatchesDrawer(p) : rowHtml;
+      })
+      .join("");
+  }
+
+  renderPagination(totalPages);
+  syncUrlFromState();
+}
+
+function toggleMatchesPlayerExpand(pid) {
+  if (state.expandedMatchesPlayers.has(pid)) state.expandedMatchesPlayers.delete(pid);
+  else state.expandedMatchesPlayers.add(pid);
+  render();
+}
+
+/* ==========================================================================
    Skeleton Loader
    ========================================================================== */
 function renderSkeletonRows(cols) {
@@ -1881,7 +2251,29 @@ function renderSkeletonRows(cols) {
    Data Loading
    ========================================================================== */
 async function loadCurrentData() {
-  if (state.view === "earnings") {
+  if (isMatchesActive()) {
+    if (!state.matchesData) {
+      let skeletonTimer = setTimeout(() => renderSkeletonRows(getVisibleColspan("matches")), 250);
+      try {
+        const resp = await fetch("data/matches.json");
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        state.matchesData = await resp.json();
+      } catch {
+        clearTimeout(skeletonTimer);
+        els.metaInfo.textContent = "Matches data not generated yet";
+        els.tbody.innerHTML = `<tr><td colspan="${getVisibleColspan("matches")}" class="status-cell">
+          Could not read <code>data/matches.json</code>. Run <code>python scripts/sync_earnings.py</code> first.
+        </td></tr>`;
+        return;
+      } finally {
+        clearTimeout(skeletonTimer);
+      }
+    }
+    render();
+    return;
+  }
+
+  if (isEarningsActive()) {
     if (!state.earningsData) {
       let skeletonTimer = setTimeout(() => renderSkeletonRows(getVisibleColspan("earnings")), 250);
       try {
@@ -1903,7 +2295,7 @@ async function loadCurrentData() {
     return;
   }
 
-  if (state.view === "trophies") {
+  if (isTrophiesActive()) {
     if (!state.trophiesData) {
       let skeletonTimer = setTimeout(() => renderSkeletonRows(getVisibleColspan("trophies")), 250);
       try {
@@ -1962,6 +2354,10 @@ function syncAllControlsFromState() {
     btn.classList.toggle("active", btn.dataset.type === state.type);
   });
 
+  document.querySelectorAll(".seg-btn[data-stats-mode]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.statsMode === state.statsMode);
+  });
+
   document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.category === state.category);
   });
@@ -1977,7 +2373,8 @@ function syncAllControlsFromState() {
     closeYearDropdown();
     closeTierDropdown();
     els.rankingTypeSegmented.classList.remove("hidden");
-    els.switchersGroup.classList.remove("is-single");
+    els.statsModeSegmented.classList.add("hidden");
+    els.switchersGroup.classList.remove("is-single", "has-stats-modes");
     els.filtersSecondaryInner.classList.remove("has-three-pickers");
     els.countryFilterField.classList.add("hidden");
     els.ageFilterField.classList.remove("hidden");
@@ -1988,21 +2385,24 @@ function syncAllControlsFromState() {
   } else if (isPremierEventView()) {
     closeAgeDropdown();
     els.rankingTypeSegmented.classList.add("hidden");
-    els.switchersGroup.classList.add("is-single");
+    els.statsModeSegmented.classList.remove("hidden");
+    els.switchersGroup.classList.remove("is-single");
+    els.switchersGroup.classList.add("has-stats-modes");
     els.filtersSecondaryInner.classList.add("has-three-pickers");
     els.countryFilterField.classList.remove("hidden");
     els.ageFilterField.classList.add("hidden");
     els.yearFilterField.classList.remove("hidden");
     els.tierFilterField.classList.remove("hidden");
     els.criteriaBar.classList.add("hidden");
-    els.search.placeholder = state.view === "earnings"
+    els.search.placeholder = isMatchesActive() || isEarningsActive()
       ? "Search player or tournament..."
       : "Search champion or tournament...";
   } else {
     closeYearDropdown();
     closeTierDropdown();
     els.rankingTypeSegmented.classList.remove("hidden");
-    els.switchersGroup.classList.remove("is-single");
+    els.statsModeSegmented.classList.add("hidden");
+    els.switchersGroup.classList.remove("is-single", "has-stats-modes");
     els.filtersSecondaryInner.classList.remove("has-three-pickers");
     els.countryFilterField.classList.remove("hidden");
     els.ageFilterField.classList.remove("hidden");
@@ -2020,10 +2420,13 @@ function syncAllControlsFromState() {
 
 function updateHeading(updatedDate) {
   const catLabel = state.category === "women" ? "Women" : "Men";
-  if (state.view === "earnings") {
+  if (isMatchesActive()) {
+    const yearSuffix = state.trophyYear === "all" ? "" : ` (${state.trophyYear})`;
+    els.pageHeading.innerHTML = `Premier Padel Matches · ${catLabel}${escapeHtml(yearSuffix)}`;
+  } else if (isEarningsActive()) {
     const yearSuffix = state.trophyYear === "all" ? "" : ` (${state.trophyYear})`;
     els.pageHeading.innerHTML = `Premier Padel Earnings · ${catLabel}${escapeHtml(yearSuffix)}`;
-  } else if (state.view === "trophies") {
+  } else if (isTrophiesActive()) {
     const yearSuffix = state.trophyYear === "all" ? "" : ` (${state.trophyYear})`;
     els.pageHeading.innerHTML = `Premier Padel Trophies · ${catLabel}${escapeHtml(yearSuffix)}`;
   } else {
@@ -2386,11 +2789,15 @@ function toggleTrophyPlayerExpand(pid) {
 }
 
 function render() {
-  if (state.view === "earnings") {
+  if (isMatchesActive()) {
+    renderMatchesView();
+    return;
+  }
+  if (isEarningsActive()) {
     renderEarningsView();
     return;
   }
-  if (state.view === "trophies") {
+  if (isTrophiesActive()) {
     renderTrophiesView();
     return;
   }
@@ -2432,7 +2839,8 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
     state.page = 1;
     state.expandedCountries.clear();
     state.expandedTrophyPlayers.clear();
-  state.expandedEarningsPlayers.clear();
+    state.expandedEarningsPlayers.clear();
+    state.expandedMatchesPlayers.clear();
     syncAllControlsFromState();
     loadCurrentData();
   });
@@ -2463,6 +2871,22 @@ document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
   });
 });
 
+document.querySelectorAll(".seg-btn[data-stats-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const nextMode = btn.dataset.statsMode;
+    if (nextMode === state.statsMode) return;
+    state.statsMode = nextMode;
+    state.sortBy = null;
+    state.sortDir = null;
+    state.page = 1;
+    state.expandedTrophyPlayers.clear();
+    state.expandedEarningsPlayers.clear();
+    state.expandedMatchesPlayers.clear();
+    syncAllControlsFromState();
+    loadCurrentData();
+  });
+});
+
 document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
   btn.addEventListener("click", () => {
     if (btn.dataset.category === state.category) return;
@@ -2470,7 +2894,8 @@ document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
     state.page = 1;
     state.expandedCountries.clear();
     state.expandedTrophyPlayers.clear();
-  state.expandedEarningsPlayers.clear();
+    state.expandedEarningsPlayers.clear();
+    state.expandedMatchesPlayers.clear();
     syncAllControlsFromState();
     loadCurrentData();
   });
@@ -2522,14 +2947,19 @@ els.tbody.addEventListener("click", (e) => {
     if (row && row.dataset.countryCode) toggleCountryExpand(row.dataset.countryCode);
     return;
   }
-  if (state.view === "trophies") {
+  if (isTrophiesActive()) {
     const row = e.target.closest("tr.trophy-row");
     if (row && row.dataset.trophyPlayerId) toggleTrophyPlayerExpand(row.dataset.trophyPlayerId);
     return;
   }
-  if (state.view === "earnings") {
+  if (isEarningsActive()) {
     const row = e.target.closest("tr.earnings-row");
     if (row && row.dataset.earningsPlayerId) toggleEarningsPlayerExpand(row.dataset.earningsPlayerId);
+    return;
+  }
+  if (isMatchesActive()) {
+    const row = e.target.closest("tr.matches-row");
+    if (row && row.dataset.matchesPlayerId) toggleMatchesPlayerExpand(row.dataset.matchesPlayerId);
   }
 });
 
@@ -2540,16 +2970,21 @@ els.tbody.addEventListener("keydown", (e) => {
     if (!row || !row.dataset.countryCode) return;
     e.preventDefault();
     toggleCountryExpand(row.dataset.countryCode);
-  } else if (state.view === "trophies") {
+  } else if (isTrophiesActive()) {
     const row = e.target.closest("tr.trophy-row");
     if (!row || !row.dataset.trophyPlayerId) return;
     e.preventDefault();
     toggleTrophyPlayerExpand(row.dataset.trophyPlayerId);
-  } else if (state.view === "earnings") {
+  } else if (isEarningsActive()) {
     const row = e.target.closest("tr.earnings-row");
     if (!row || !row.dataset.earningsPlayerId) return;
     e.preventDefault();
     toggleEarningsPlayerExpand(row.dataset.earningsPlayerId);
+  } else if (isMatchesActive()) {
+    const row = e.target.closest("tr.matches-row");
+    if (!row || !row.dataset.matchesPlayerId) return;
+    e.preventDefault();
+    toggleMatchesPlayerExpand(row.dataset.matchesPlayerId);
   }
 });
 
@@ -2562,6 +2997,22 @@ els.tbody.addEventListener("input", (e) => {
     let visibleCount = 0;
     rows.forEach((row) => {
       const match = !q || (row.dataset.playerName || "").includes(q);
+      row.classList.toggle("hidden", !match);
+      if (match) visibleCount++;
+    });
+    const emptyEl = panel.querySelector(".contributors-empty");
+    if (emptyEl) emptyEl.classList.toggle("hidden", visibleCount > 0);
+    return;
+  }
+
+  if (e.target.matches(".matches-drawer-filter")) {
+    const panel = e.target.closest(".trophy-cabinet-panel");
+    if (!panel) return;
+    const q = normalize(e.target.value.trim());
+    const rows = panel.querySelectorAll(".matches-item-row");
+    let visibleCount = 0;
+    rows.forEach((row) => {
+      const match = !q || (row.dataset.matchesSearch || "").includes(q);
       row.classList.toggle("hidden", !match);
       if (match) visibleCount++;
     });
@@ -2740,11 +3191,13 @@ document.addEventListener("click", (e) => {
 
 const handleViewportChange = () => {
   const ready =
-    state.view === "earnings"
-      ? state.earningsData
-      : state.view === "trophies"
-        ? state.trophiesData
-        : state.cache[`${state.type}_${state.category}`];
+    isMatchesActive()
+      ? state.matchesData
+      : isEarningsActive()
+        ? state.earningsData
+        : isTrophiesActive()
+          ? state.trophiesData
+          : state.cache[`${state.type}_${state.category}`];
   if (ready) render();
 };
 if (mobileMediaQuery.addEventListener) mobileMediaQuery.addEventListener("change", handleViewportChange);

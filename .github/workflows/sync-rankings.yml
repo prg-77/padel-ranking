@@ -70,6 +70,9 @@ jobs:
           if [ -f data/premier_earnings_seed.json ]; then
             git add data/premier_earnings_seed.json
           fi
+          if [ -f data/premier_matches_seed.json ]; then
+            git add data/premier_matches_seed.json
+          fi
           if ! git diff --staged --quiet; then
             git commit -m "chore: update FIP rankings, trophies and earnings ($(date -u +'%Y-%m-%d'))"
             git push
