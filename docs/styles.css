@@ -1295,10 +1295,11 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius-lg); }
 tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius-lg); }
 
-tbody tr:hover:not(.country-detail-row):not(.trophy-detail-row):not(.earnings-detail-row):not(.matches-detail-row):not(.skeleton-row) td {
+tbody tr:hover:not(.country-detail-row):not(.trophy-detail-row):not(.earnings-detail-row):not(.matches-detail-row):not(.player-detail-row):not(.skeleton-row) td {
   background: var(--surface-hover);
 }
 
+tbody tr.player-row,
 tbody tr.country-row,
 tbody tr.trophy-row,
 tbody tr.earnings-row,
@@ -1306,6 +1307,7 @@ tbody tr.matches-row {
   cursor: pointer;
 }
 
+tbody tr.player-row:focus-visible,
 tbody tr.country-row:focus-visible,
 tbody tr.trophy-row:focus-visible,
 tbody tr.earnings-row:focus-visible,
@@ -1314,6 +1316,7 @@ tbody tr.matches-row:focus-visible {
   outline-offset: -2px;
 }
 
+tbody tr.player-row.is-expanded td,
 tbody tr.country-row.is-expanded td,
 tbody tr.trophy-row.is-expanded td,
 tbody tr.earnings-row.is-expanded td,
@@ -1321,6 +1324,7 @@ tbody tr.matches-row.is-expanded td {
   background: var(--accent-soft);
 }
 
+tbody tr.player-row.is-expanded td:first-child,
 tbody tr.country-row.is-expanded td:first-child,
 tbody tr.trophy-row.is-expanded td:first-child,
 tbody tr.earnings-row.is-expanded td:first-child,
@@ -1482,6 +1486,7 @@ thead th.col-winpct {
 .mobile-rank-diff.is-up { color: var(--up); }
 .mobile-rank-diff.is-down { color: var(--down); }
 .mobile-rank-diff.is-flat { color: var(--muted); }
+.mobile-rank-diff.is-new { color: var(--accent); letter-spacing: 0.02em; }
 
 .country-cell {
   display: inline-flex;
@@ -1671,6 +1676,7 @@ thead th.col-winpct {
 .diff-up { color: var(--up); background: var(--up-bg); }
 .diff-down { color: var(--down); background: var(--down-bg); }
 .diff-flat { color: var(--muted); background: var(--flat-bg); }
+.diff-new { color: var(--accent); background: var(--accent-soft); letter-spacing: 0.03em; }
 
 .points-main {
   font-weight: 700;
@@ -1772,7 +1778,8 @@ thead th.col-winpct {
   font-variant-numeric: tabular-nums;
 }
 
-/* Expandable Drawers (Countries & Trophies) */
+/* Expandable Drawers (Players, Countries & Stats) */
+.player-detail-row td,
 .country-detail-row td,
 .trophy-detail-row td,
 .earnings-detail-row td,
@@ -1780,6 +1787,313 @@ thead th.col-winpct {
   padding: 0;
   background: var(--surface-inset);
   border-bottom: 1px solid var(--border);
+}
+
+.player-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.player-row.is-expanded .expand-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+/* Player Detail Drawer (Profile, Premier Padel Summary & Evolution Chart) */
+.player-drawer-panel {
+  padding: 0.95rem 1.15rem 1.1rem;
+  box-shadow: inset 3px 0 0 var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.player-drawer-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.player-profile-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.player-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  height: 28px;
+  padding: 0 0.62rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.player-meta-pill strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.player-meta-pill.is-cross {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.player-meta-pill.is-race {
+  border-color: var(--lime-border);
+  background: var(--lime-bg);
+  color: var(--lime);
+}
+
+.player-meta-pill.is-gap {
+  color: var(--muted);
+}
+
+.player-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.player-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.62rem 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.player-kpi-label {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: var(--muted);
+}
+
+.player-kpi-value {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-kpi-value.is-money { color: var(--up); }
+
+.player-kpi-sub {
+  font-size: 0.73rem;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-form-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  margin-top: 2px;
+}
+
+.form-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 22px;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--flat-bg);
+  color: var(--text-soft);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.form-chip.is-win { background: var(--gold-bg); color: var(--gold-fg); border-color: var(--gold-border); }
+.form-chip.is-final { background: var(--silver-bg); color: var(--silver-fg); border-color: var(--silver-border); }
+.form-chip.is-sf { background: var(--accent-soft); color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+
+.player-chart-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.78rem 0.95rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.player-chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.player-chart-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.player-chart-title {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.player-chart-peak {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.06rem 0.45rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-chart-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-chart-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.player-chart-readout {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chart-metric-toggle {
+  display: inline-flex;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.chart-metric-btn {
+  height: 26px;
+  padding: 0 0.6rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.chart-metric-btn:hover:not(.active) {
+  color: var(--text);
+}
+
+.chart-metric-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.player-chart-svg-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.player-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 182px;
+}
+
+.chart-grid-line {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.chart-gap-line {
+  stroke-width: 1.8;
+  stroke-dasharray: 4 5;
+  stroke-opacity: 0.5;
+}
+
+.chart-axis-text {
+  fill: var(--muted);
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-point-label {
+  fill: var(--text);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-dot {
+  cursor: pointer;
+  transition: r 0.12s ease;
+}
+
+.chart-dot:hover {
+  r: 6;
+}
+
+.player-drawer-loading {
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0.35rem 0;
 }
 
 .contributors-panel,
@@ -2491,6 +2805,17 @@ thead th.col-winpct {
 
   /* Expandable Drawers on Mobile */
   .contributors-panel, .trophy-cabinet-panel { padding: 0.68rem 0.55rem 0.78rem; }
+  .player-drawer-panel { padding: 0.72rem 0.58rem 0.82rem; gap: 0.65rem; }
+  .player-name-cell { gap: 0.28rem; }
+  .player-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  .player-kpi-card { padding: 0.5rem 0.62rem; }
+  .player-kpi-value { font-size: 0.88rem; }
+  .player-kpi-sub { font-size: 0.7rem; }
+  .player-meta-pill { height: 26px; padding: 0 0.5rem; font-size: 0.72rem; }
+  .player-chart-box { padding: 0.62rem 0.62rem 0.52rem; }
+  .player-chart-readout { display: none; }
+  .chart-axis-text { font-size: 12px; }
+  .chart-point-label { font-size: 12px; }
   .contributors-header, .trophy-cabinet-header { margin-bottom: 0.55rem; gap: 0.45rem; }
   .contributors-subtitle, .trophy-cabinet-subtitle { font-size: 0.74rem; }
   .contributors-search-wrap { width: 100%; }

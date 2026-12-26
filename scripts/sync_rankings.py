@@ -386,6 +386,102 @@ def export_latest_json(
     print(f"-> Exportado {out_file.relative_to(BASE_DIR)} ({len(rows)} jugadores, fecha {latest_date})")
 
 
+def export_history_json(
+    conn: sqlite3.Connection,
+    ranking_type: str,
+    category: str,
+) -> None:
+    """
+    Exporta el historial semanal real desde ranking_snapshots para las gráficas de evolución:
+    - race: todas las semanas de la temporada activa (todos los jugadores que aparezcan en Race).
+    - official: últimas 52 semanas móviles (todos los jugadores con snapshot en la ventana).
+    Formato compacto: {updated_at, type, category, dates: [...], players: {id: [[dateIdx, rank, pts], ...]}}
+    """
+    latest_row = conn.execute(
+        """
+        SELECT MAX(snapshot_date)
+        FROM ranking_snapshots
+        WHERE ranking_type = ? AND category = ?
+        """,
+        (ranking_type, category),
+    ).fetchone()
+    if not latest_row or not latest_row[0]:
+        return
+    latest_date = latest_row[0]
+
+    if ranking_type == "race":
+        active_year = latest_date[:4]
+        dates = [
+            row[0]
+            for row in conn.execute(
+                """
+                SELECT DISTINCT snapshot_date
+                FROM ranking_snapshots
+                WHERE ranking_type = ? AND category = ?
+                  AND substr(snapshot_date, 1, 4) = ?
+                ORDER BY snapshot_date ASC
+                """,
+                (ranking_type, category, active_year),
+            ).fetchall()
+        ]
+    else:
+        dates = [
+            row[0]
+            for row in conn.execute(
+                """
+                SELECT snapshot_date FROM (
+                    SELECT DISTINCT snapshot_date
+                    FROM ranking_snapshots
+                    WHERE ranking_type = ? AND category = ?
+                    ORDER BY snapshot_date DESC
+                    LIMIT 52
+                )
+                ORDER BY snapshot_date ASC
+                """,
+                (ranking_type, category),
+            ).fetchall()
+        ]
+
+    if not dates:
+        return
+
+    date_to_idx = {d: i for i, d in enumerate(dates)}
+    placeholders = ",".join("?" for _ in dates)
+    rows = conn.execute(
+        f"""
+        SELECT player_id, snapshot_date, ranking, points
+        FROM ranking_snapshots
+        WHERE ranking_type = ? AND category = ?
+          AND snapshot_date IN ({placeholders})
+        ORDER BY player_id ASC, snapshot_date ASC
+        """,
+        (ranking_type, category, *dates),
+    ).fetchall()
+
+    players_hist: dict[str, list[list[int]]] = {}
+    for pid, sdate, rank, pts in rows:
+        d_idx = date_to_idx.get(sdate)
+        if d_idx is None:
+            continue
+        players_hist.setdefault(str(int(pid)), []).append([d_idx, int(rank), int(pts)])
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_file = OUT_DIR / f"history_{ranking_type}_{category}.json"
+    payload = {
+        "updated_at": latest_date,
+        "type": ranking_type,
+        "category": category,
+        "dates": dates,
+        "players": players_hist,
+    }
+    out_file.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    size_kb = out_file.stat().st_size / 1024.0
+    print(
+        f"-> Exportado {out_file.relative_to(BASE_DIR)} "
+        f"({len(dates)} semanas, {len(players_hist)} jugadores, {size_kb:.1f} KB)"
+    )
+
+
 # ==============================================================================
 # SINCRONIZACIÓN SEMANAL AUTOMÁTICA DE TROFEOS PREMIER PADEL (PLAN GRATUITO)
 # ==============================================================================
@@ -644,14 +740,24 @@ def main() -> None:
     parser.add_argument("--test", action="store_true", help="Descarga solo página 1 (Top 50) de rankings.")
     parser.add_argument("--skip-trophies", action="store_true", help="Omite la sincronización de trofeos.")
     parser.add_argument("--only-trophies", action="store_true", help="Sincroniza y exporta solo trofeos.")
+    parser.add_argument("--export-only", action="store_true", help="Solo exporta JSONs desde SQLite sin llamar a la API.")
     args = parser.parse_args()
-
-    token = load_api_token()
-    max_pages = 1 if args.test else None
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     init_db(conn)
+
+    if args.export_only:
+        for ranking_type in RANKING_TYPES:
+            for category in CATEGORIES:
+                export_latest_json(conn, ranking_type, category)
+                export_history_json(conn, ranking_type, category)
+        conn.close()
+        print("Listo.")
+        return
+
+    token = load_api_token()
+    max_pages = 1 if args.test else None
 
     if not args.only_trophies:
         total_ages_from_rankings = 0
@@ -673,6 +779,7 @@ def main() -> None:
         for ranking_type in RANKING_TYPES:
             for category in CATEGORIES:
                 export_latest_json(conn, ranking_type, category)
+                export_history_json(conn, ranking_type, category)
 
     if not args.skip_trophies:
         sync_recent_premier_titles(conn, token)

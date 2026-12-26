@@ -18,9 +18,13 @@ const state = {
   page: 1,
   totalPages: 1,
   cache: {},
+  historyCache: {},
   trophiesData: null,
   earningsData: null,
   matchesData: null,
+  playerStatsIndex: { men: null, women: null },
+  playerDrawerLoading: false,
+  playerChartMetric: null, // null = auto ("points" in race, "rank" in official) | "points" | "rank"
   countriesList: [],
   countryQuery: "",
   countryOpen: false,
@@ -28,6 +32,7 @@ const state = {
   yearOpen: false,
   tierOpen: false,
   highlightedIndex: 0,
+  expandedPlayers: new Set(),
   expandedCountries: new Set(),
   expandedTrophyPlayers: new Set(),
   expandedEarningsPlayers: new Set(),
@@ -320,8 +325,11 @@ function formatRankBadge(rank) {
   return `<span class="rank-badge ${podiumClass}">${escapeHtml(rank)}</span>`;
 }
 
-function formatRankDiff(diff) {
+function formatRankDiff(diff, hasPrevSnapshot = false) {
   if (typeof diff !== "number" || Number.isNaN(diff)) {
+    if (hasPrevSnapshot) {
+      return '<span class="diff-pill diff-new" title="New entry this week">NEW</span>';
+    }
     return '<span class="diff-pill diff-flat">—</span>';
   }
   if (diff > 0) return `<span class="diff-pill diff-up">▲ ${diff}</span>`;
@@ -329,8 +337,11 @@ function formatRankDiff(diff) {
   return '<span class="diff-pill diff-flat">=</span>';
 }
 
-function formatMobileRankDiff(diff) {
-  if (typeof diff !== "number" || Number.isNaN(diff) || diff === 0) return "";
+function formatMobileRankDiff(diff, hasPrevSnapshot = false) {
+  if (typeof diff !== "number" || Number.isNaN(diff)) {
+    return hasPrevSnapshot ? '<span class="mobile-rank-diff is-new">NEW</span>' : "";
+  }
+  if (diff === 0) return "";
   if (diff > 0) return `<span class="mobile-rank-diff is-up">▲${diff}</span>`;
   return `<span class="mobile-rank-diff is-down">▼${Math.abs(diff)}</span>`;
 }
@@ -511,6 +522,7 @@ function toggleColumnSort(col) {
     }
   }
   state.page = 1;
+  state.expandedPlayers.clear();
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
@@ -600,6 +612,7 @@ function resetAllFilters() {
   state.trophyYear = "all";
   state.trophyTiers.clear();
   state.page = 1;
+  state.expandedPlayers.clear();
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
@@ -1098,6 +1111,7 @@ function goToPage(target) {
   const num = Math.max(1, Math.min(state.totalPages, Math.floor(Number(target) || 1)));
   if (num === state.page) return;
   state.page = num;
+  state.expandedPlayers.clear();
   state.expandedCountries.clear();
   state.expandedTrophyPlayers.clear();
   state.expandedEarningsPlayers.clear();
@@ -2231,6 +2245,655 @@ function toggleMatchesPlayerExpand(pid) {
 }
 
 /* ==========================================================================
+   Players Ranking Expandable Drawer (Profile, Premier Padel Stats & SVG Chart)
+   ========================================================================== */
+function formatSideLabel(side) {
+  const s = String(side || "").trim().toLowerCase();
+  if (s === "drive" || s === "right") return "Drive";
+  if (s === "backhand" || s === "reves" || s === "left") return "Backhand";
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+
+function buildPlayerStatsIndexForCategory(category) {
+  const index = new Map();
+  const ensure = (pid) => {
+    const key = String(pid);
+    let rec = index.get(key);
+    if (!rec) {
+      rec = {
+        titles: 0,
+        major: 0,
+        finals: 0,
+        p1: 0,
+        p2: 0,
+        careerEur: 0,
+        seasonEur: 0,
+        latestSeason: 0,
+        wins: 0,
+        losses: 0,
+        seasonWins: 0,
+        seasonLosses: 0,
+        recentEvents: [],
+        bySeason: new Map(),
+      };
+      index.set(key, rec);
+    }
+    return rec;
+  };
+  const ensureSeason = (rec, season) => {
+    const yr = Number(season) || 0;
+    let s = rec.bySeason.get(yr);
+    if (!s) {
+      s = {
+        titles: 0,
+        major: 0,
+        finals: 0,
+        p1: 0,
+        p2: 0,
+        eur: 0,
+        earnEvents: 0,
+        wins: 0,
+        losses: 0,
+        recentEvents: [],
+      };
+      rec.bySeason.set(yr, s);
+    }
+    return s;
+  };
+
+  if (state.trophiesData && Array.isArray(state.trophiesData.tournaments)) {
+    for (const t of state.trophiesData.tournaments) {
+      if (t.category !== category) continue;
+      for (const w of t.winners || []) {
+        const rec = ensure(w.id);
+        const sRec = ensureSeason(rec, t.season);
+        rec.titles += 1;
+        sRec.titles += 1;
+        if (t.level === "major") { rec.major += 1; sRec.major += 1; }
+        else if (t.level === "finals") { rec.finals += 1; sRec.finals += 1; }
+        else if (t.level === "p1") { rec.p1 += 1; sRec.p1 += 1; }
+        else if (t.level === "p2") { rec.p2 += 1; sRec.p2 += 1; }
+      }
+    }
+  }
+
+  let latestEarnSeason = 0;
+  if (state.earningsData && Array.isArray(state.earningsData.tournaments)) {
+    const tList = state.earningsData.tournaments;
+    for (const t of tList) {
+      if (t.c === category && t.s > latestEarnSeason) latestEarnSeason = t.s;
+    }
+    for (const row of state.earningsData.entries || []) {
+      const [tIdx, pid, roundCode, amt] = row;
+      const t = tList[tIdx];
+      if (!t || t.c !== category) continue;
+      const rec = ensure(pid);
+      const sRec = ensureSeason(rec, t.s);
+      const eur = Number(amt) || 0;
+      rec.careerEur += eur;
+      sRec.eur += eur;
+      sRec.earnEvents += 1;
+      if (t.s === latestEarnSeason) rec.seasonEur += eur;
+      rec.latestSeason = latestEarnSeason;
+    }
+  }
+
+  let latestMatchSeason = 0;
+  if (state.matchesData && Array.isArray(state.matchesData.tournaments)) {
+    const tList = state.matchesData.tournaments;
+    for (const t of tList) {
+      if (t.c === category && t.s > latestMatchSeason) latestMatchSeason = t.s;
+    }
+    for (const row of state.matchesData.entries || []) {
+      const [tIdx, pid, w, l, , , roundCode, partner] = row;
+      const t = tList[tIdx];
+      if (!t || t.c !== category) continue;
+      const rec = ensure(pid);
+      const sRec = ensureSeason(rec, t.s);
+      const wn = Number(w) || 0;
+      const ln = Number(l) || 0;
+      rec.wins += wn;
+      rec.losses += ln;
+      sRec.wins += wn;
+      sRec.losses += ln;
+      if (t.s === latestMatchSeason) {
+        rec.seasonWins += wn;
+        rec.seasonLosses += ln;
+      }
+      if (!rec.latestSeason) rec.latestSeason = latestMatchSeason;
+      const evObj = {
+        season: t.s,
+        tournament: t.n,
+        level: t.l,
+        date: t.d || "",
+        round: roundCode || "",
+        wins: wn,
+        losses: ln,
+        partner: partner || "",
+      };
+      rec.recentEvents.push(evObj);
+      sRec.recentEvents.push(evObj);
+    }
+  }
+
+  for (const rec of index.values()) {
+    rec.recentEvents.sort((a, b) => b.date.localeCompare(a.date) || b.season - a.season);
+    for (const sRec of rec.bySeason.values()) {
+      sRec.recentEvents.sort((a, b) => b.date.localeCompare(a.date));
+    }
+  }
+
+  state.playerStatsIndex[category] = index;
+  return index;
+}
+
+async function ensurePlayerDrawerData(type, category) {
+  const histKey = `${type}_${category}`;
+  const otherType = type === "official" ? "race" : "official";
+  const otherKey = `${otherType}_${category}`;
+
+  const tasks = [];
+  if (!state.historyCache[histKey]) {
+    tasks.push(
+      fetch(`data/history_${histKey}.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { state.historyCache[histKey] = d || { dates: [], players: {} }; })
+        .catch(() => { state.historyCache[histKey] = { dates: [], players: {} }; })
+    );
+  }
+  if (!state.cache[otherKey]) {
+    tasks.push(
+      fetch(`data/ranking_${otherKey}.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) state.cache[otherKey] = d; })
+        .catch(() => {})
+    );
+  }
+  if (!state.trophiesData) {
+    tasks.push(
+      fetch("data/trophies.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) { state.trophiesData = d; state.playerStatsIndex = { men: null, women: null }; } })
+        .catch(() => {})
+    );
+  }
+  if (!state.earningsData) {
+    tasks.push(
+      fetch("data/earnings.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) { state.earningsData = d; state.playerStatsIndex = { men: null, women: null }; } })
+        .catch(() => {})
+    );
+  }
+  if (!state.matchesData) {
+    tasks.push(
+      fetch("data/matches.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) { state.matchesData = d; state.playerStatsIndex = { men: null, women: null }; } })
+        .catch(() => {})
+    );
+  }
+
+  if (tasks.length > 0) {
+    state.playerDrawerLoading = true;
+    await Promise.all(tasks);
+    state.playerDrawerLoading = false;
+  }
+
+  if (!state.playerStatsIndex[category]) {
+    buildPlayerStatsIndexForCategory(category);
+  }
+}
+
+function formatAxisPoints(val) {
+  const n = Math.round(Number(val) || 0);
+  if (Math.abs(n) >= 10000) return `${(n / 1000).toFixed(1)}k`;
+  if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(n);
+}
+
+function formatShortDateAxis(dateStr) {
+  const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return dateStr || "";
+  return `${m[3]}/${m[2]}`;
+}
+
+function renderEvolutionChartSvg(series, dates, metric, isRace, isWomen, playerId) {
+  if (!series || series.length === 0) {
+    return '<div class="player-drawer-loading">No weekly snapshot history recorded yet.</div>';
+  }
+
+  const W = 640;
+  const H = 166;
+  const padL = 52;
+  const padR = 24;
+  const padT = 22;
+  const padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const vals = series.map((pt) => (metric === "rank" ? pt[1] : pt[2]));
+  let minV = Math.min(...vals);
+  let maxV = Math.max(...vals);
+
+  if (metric === "rank") {
+    if (minV === maxV) {
+      const pad = Math.max(1, Math.round(minV * 0.15));
+      minV = Math.max(1, minV - pad);
+      maxV = Math.max(minV + 2, maxV + pad);
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(1, Math.floor(minV - span * 0.15));
+      maxV = Math.max(minV + 2, Math.ceil(maxV + span * 0.15));
+    }
+    if ((maxV - minV) % 2 !== 0) maxV += 1;
+  } else {
+    if (minV === maxV) {
+      const pad = Math.max(50, Math.round(minV * 0.08));
+      minV = Math.max(0, minV - pad);
+      maxV = maxV + pad;
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(0, Math.floor(minV - span * 0.12));
+      maxV = Math.ceil(maxV + span * 0.12);
+    }
+  }
+
+  const yRange = Math.max(1, maxV - minV);
+  const firstDateIdx = series[0][0];
+  const lastDateIdx = series[series.length - 1][0];
+  const xSpan = lastDateIdx - firstDateIdx;
+
+  const toX = (dateIdx) => {
+    if (xSpan <= 0) return padL + plotW / 2;
+    return padL + ((dateIdx - firstDateIdx) / xSpan) * plotW;
+  };
+  const toY = (v) => {
+    if (metric === "rank") {
+      // Invertido: #1 arriba (padT), números mayores abajo (padT + plotH)
+      return padT + ((v - minV) / yRange) * plotH;
+    }
+    return padT + plotH - ((v - minV) / yRange) * plotH;
+  };
+
+  const strokeColor = isRace ? "var(--lime)" : (isWomen ? "var(--women)" : "var(--accent)");
+  const gradId = `evo-grad-${escapeHtml(playerId)}-${metric}`;
+
+  const coords = series.map((pt) => {
+    const dateIdx = pt[0];
+    const dStr = dates[dateIdx] || "";
+    const rank = pt[1];
+    const pts = pt[2];
+    const v = metric === "rank" ? rank : pts;
+    return { dateIdx, x: toX(dateIdx), y: toY(v), dStr, rank, pts, v };
+  });
+
+  // Separar en tramos contiguos para respetar huecos reales (ej. semanas fuera del Top 100 Race)
+  const runs = [];
+  let curRun = [];
+  for (const c of coords) {
+    if (curRun.length > 0 && c.dateIdx - curRun[curRun.length - 1].dateIdx > 1) {
+      runs.push(curRun);
+      curRun = [c];
+    } else {
+      curRun.push(c);
+    }
+  }
+  if (curRun.length > 0) runs.push(curRun);
+
+  const baselineY = (padT + plotH).toFixed(1);
+  const areasHtml = runs
+    .filter((r) => r.length >= 2)
+    .map((r) => {
+      const pathD = `M ${r[0].x.toFixed(1)},${baselineY} L ${r.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" L ")} L ${r[r.length - 1].x.toFixed(1)},${baselineY} Z`;
+      return `<path d="${pathD}" fill="url(#${gradId})" />`;
+    })
+    .join("");
+
+  const linesHtml = runs
+    .filter((r) => r.length >= 2)
+    .map((r) => {
+      const ptsAttr = r.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      return `<polyline fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${ptsAttr}" />`;
+    })
+    .join("");
+
+  const gapsHtml = [];
+  for (let i = 1; i < runs.length; i++) {
+    const prevPt = runs[i - 1][runs[i - 1].length - 1];
+    const nextPt = runs[i][0];
+    const missingWeeks = nextPt.dateIdx - prevPt.dateIdx - 1;
+    const gapLabel = isRace
+      ? `Outside Top 100 (${missingWeeks} ${missingWeeks === 1 ? "week" : "weeks"})`
+      : `Unranked / absent (${missingWeeks} ${missingWeeks === 1 ? "week" : "weeks"})`;
+    gapsHtml.push(
+      `<line class="chart-gap-line" x1="${prevPt.x.toFixed(1)}" y1="${prevPt.y.toFixed(1)}" x2="${nextPt.x.toFixed(1)}" y2="${nextPt.y.toFixed(1)}" stroke="${strokeColor}"><title>${escapeHtml(gapLabel)}</title></line>`
+    );
+  }
+
+  // 3 líneas guía en eje Y (arriba, centro, abajo)
+  const yTicks = [0, 0.5, 1].map((t) => {
+    const y = padT + t * plotH;
+    const rawVal = metric === "rank" ? (minV + t * yRange) : (maxV - t * yRange);
+    const lbl = metric === "rank" ? `#${Math.max(1, Math.round(rawVal))}` : formatAxisPoints(rawVal);
+    return { y, lbl };
+  });
+
+  const gridHtml = yTicks
+    .map(
+      (tk) => `
+      <line class="chart-grid-line" x1="${padL}" y1="${tk.y.toFixed(1)}" x2="${W - padR}" y2="${tk.y.toFixed(1)}" />
+      <text class="chart-axis-text" x="${padL - 8}" y="${(tk.y + 4).toFixed(1)}" text-anchor="end">${escapeHtml(tk.lbl)}</text>
+    `
+    )
+    .join("");
+
+  // Etiquetas de fechas en eje X con separación mínima en píxeles para evitar solapamientos con huecos
+  const minLabelGapPx = 68;
+  const xLabelIndices = [0];
+  let lastLabelX = coords[0].x;
+  for (let i = 1; i < coords.length - 1; i++) {
+    if (coords[i].x - lastLabelX >= minLabelGapPx && coords[coords.length - 1].x - coords[i].x >= minLabelGapPx) {
+      xLabelIndices.push(i);
+      lastLabelX = coords[i].x;
+    }
+  }
+  if (coords.length > 1) xLabelIndices.push(coords.length - 1);
+
+  const xLabelsHtml = xLabelIndices
+    .map((i) => {
+      const c = coords[i];
+      const anchor = i === 0 && coords.length > 1 ? "start" : (i === coords.length - 1 && coords.length > 1 ? "end" : "middle");
+      return `<text class="chart-axis-text" x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${escapeHtml(formatShortDateAxis(c.dStr))}</text>`;
+    })
+    .join("");
+
+  const showDirectLabels = coords.length <= 8;
+  const dotsHtml = coords
+    .map((c, idx) => {
+      const valText = metric === "rank" ? `#${c.rank}` : c.pts.toLocaleString("en-US");
+      const tooltip = `${formatDisplayDate(c.dStr)} · #${c.rank} · ${c.pts.toLocaleString("en-US")} pts`;
+      const lblY = Math.max(14, c.y - 9);
+      const anchor = idx === 0 && coords.length > 1 ? "start" : (idx === coords.length - 1 && coords.length > 1 ? "end" : "middle");
+      return `
+        <g>
+          ${showDirectLabels ? `<text class="chart-point-label" x="${c.x.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${anchor}">${escapeHtml(valText)}</text>` : ""}
+          <circle
+            class="chart-dot"
+            cx="${c.x.toFixed(1)}"
+            cy="${c.y.toFixed(1)}"
+            r="${coords.length <= 12 ? 4.5 : 3.2}"
+            fill="${strokeColor}"
+            stroke="var(--surface)"
+            stroke-width="2"
+            data-chart-tip="${escapeHtml(tooltip)}"
+          ><title>${escapeHtml(tooltip)}</title></circle>
+        </g>
+      `;
+    })
+    .join("");
+
+  return `
+    <div class="player-chart-svg-wrap">
+      <svg class="player-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly evolution chart">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridHtml}
+        ${areasHtml}
+        ${gapsHtml.join("")}
+        ${linesHtml}
+        ${xLabelsHtml}
+        ${dotsHtml}
+      </svg>
+    </div>
+  `;
+}
+
+function formatBirthdateDisplay(dateStr) {
+  const m = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return dateStr || "";
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function renderPlayerDrawer(player, dataset, natRank, gapText) {
+  const pidStr = String(player.id);
+  const code = (player.nationality || "").trim().toUpperCase();
+  const countryFull = code ? getCountryName(code) : "";
+  const sideLabel = formatSideLabel(player.side);
+  const bdateLabel = player.birthdate ? formatBirthdateDisplay(player.birthdate) : "";
+
+  const otherType = state.type === "official" ? "race" : "official";
+  const otherDataset = state.cache[`${otherType}_${state.category}`];
+  const otherEntry = otherDataset
+    ? otherDataset.players.find((x) => String(x.id) === pidStr)
+    : null;
+
+  const statsIndex = state.playerStatsIndex[state.category];
+  const pStats = statsIndex ? statsIndex.get(pidStr) : null;
+
+  const histKey = `${state.type}_${state.category}`;
+  const histData = state.historyCache[histKey];
+  const dates = histData ? (histData.dates || []) : [];
+  const rawSeries = histData && histData.players ? (histData.players[pidStr] || []) : [];
+
+  const activeMetric = state.playerChartMetric || (state.type === "race" ? "points" : "rank");
+
+  const profilePills = [];
+  if (code) {
+    profilePills.push(
+      `<span class="player-meta-pill">${flagImgHtml(code, "flag-sm")}<strong>#${natRank}</strong> ${escapeHtml(countryFull)}</span>`
+    );
+  }
+  if (sideLabel) {
+    profilePills.push(`<span class="player-meta-pill">Side: <strong>${escapeHtml(sideLabel)}</strong></span>`);
+  }
+  if (bdateLabel) {
+    const ageNum = Number(player.age);
+    const agePart = Number.isFinite(ageNum) && ageNum > 0 ? ` (${ageNum} yrs)` : "";
+    profilePills.push(`<span class="player-meta-pill">Born <strong>${escapeHtml(bdateLabel)}</strong>${escapeHtml(agePart)}</span>`);
+  }
+
+  const rightPills = [];
+  if (otherEntry) {
+    const otherLabel = otherType === "race" ? "FIP Race" : "FIP Official";
+    const cls = otherType === "race" ? "is-race" : "is-cross";
+    rightPills.push(
+      `<span class="player-meta-pill ${cls}">${otherLabel}: <strong>#${escapeHtml(otherEntry.ranking)}</strong> · ${Number(otherEntry.points).toLocaleString("en-US")} pts</span>`
+    );
+  }
+  if (gapText) {
+    rightPills.push(`<span class="player-meta-pill is-gap">${escapeHtml(gapText)}</span>`);
+  }
+
+  let kpiHtml = "";
+  const isRaceView = state.type === "race";
+  const raceYear = Number(String(dataset.updated_at || "").slice(0, 4)) || new Date().getFullYear();
+
+  const renderFormChips = (eventsList) =>
+    eventsList.slice(0, 5).map((ev) => {
+      const shortTier = TIER_SHORT_LABELS[ev.level] || ev.level.toUpperCase();
+      const rShort = ROUND_SHORT_LABELS[ev.round] || ev.round;
+      const cls = ev.round === "W" ? "is-win" : (ev.round === "F" ? "is-final" : (ev.round === "SF" ? "is-sf" : ""));
+      const tip = `${ev.season} ${ev.tournament} · ${ROUND_LABELS[ev.round] || ev.round} (${ev.wins}W-${ev.losses}L)${ev.partner ? ` w/ ${ev.partner}` : ""}`;
+      return `<span class="form-chip ${cls}" title="${escapeHtml(tip)}">${escapeHtml(shortTier)}·${escapeHtml(rShort)}</span>`;
+    }).join("");
+
+  if (isRaceView) {
+    const s = pStats ? pStats.bySeason.get(raceYear) : null;
+    if (s && (s.titles > 0 || s.eur > 0 || (s.wins + s.losses) > 0)) {
+      const seasonPlayed = s.wins + s.losses;
+      const winPct = seasonPlayed > 0 ? `${((s.wins / seasonPlayed) * 100).toFixed(1)}%` : "—";
+      const tierSub = s.titles > 0
+        ? [
+            s.major ? `${s.major}MJ` : "",
+            s.finals ? `${s.finals}FN` : "",
+            s.p1 ? `${s.p1}P1` : "",
+            s.p2 ? `${s.p2}P2` : "",
+          ].filter(Boolean).join(" · ")
+        : `Season ${raceYear}`;
+      const earnSub = s.earnEvents > 0
+        ? `${s.earnEvents} ${s.earnEvents === 1 ? "event" : "events"} · ${formatEurCompact(Math.round(s.eur / s.earnEvents))}/ev.`
+        : `Season ${raceYear}`;
+      const formHtml = renderFormChips(s.recentEvents);
+
+      kpiHtml = `
+        <div class="player-kpi-grid">
+          <div class="player-kpi-card">
+            <span class="player-kpi-label">${raceYear} PP Titles</span>
+            <span class="player-kpi-value">${s.titles}</span>
+            <span class="player-kpi-sub">${escapeHtml(tierSub)}</span>
+          </div>
+          <div class="player-kpi-card">
+            <span class="player-kpi-label">${raceYear} PP Earnings</span>
+            <span class="player-kpi-value is-money">${escapeHtml(formatEur(s.eur))}</span>
+            <span class="player-kpi-sub">${escapeHtml(earnSub)}</span>
+          </div>
+          <div class="player-kpi-card">
+            <span class="player-kpi-label">${raceYear} Main Draw W–L</span>
+            <span class="player-kpi-value">${s.wins}W – ${s.losses}L</span>
+            <span class="player-kpi-sub">${escapeHtml(winPct)}${seasonPlayed > 0 ? ` · ${seasonPlayed} played` : ""}</span>
+          </div>
+          <div class="player-kpi-card">
+            <span class="player-kpi-label">${raceYear} Recent Form</span>
+            <div class="player-form-chips">${formHtml || '<span class="player-kpi-sub">—</span>'}</div>
+          </div>
+        </div>
+      `;
+    }
+  } else if (pStats && (pStats.titles > 0 || pStats.careerEur > 0 || (pStats.wins + pStats.losses) > 0)) {
+    const totalPlayed = pStats.wins + pStats.losses;
+    const winPct = totalPlayed > 0 ? `${((pStats.wins / totalPlayed) * 100).toFixed(1)}%` : "—";
+    const yr = pStats.latestSeason || "";
+    const tierSub = pStats.titles > 0
+      ? [
+          pStats.major ? `${pStats.major}MJ` : "",
+          pStats.finals ? `${pStats.finals}FN` : "",
+          pStats.p1 ? `${pStats.p1}P1` : "",
+          pStats.p2 ? `${pStats.p2}P2` : "",
+        ].filter(Boolean).join(" · ")
+      : "Premier Padel career";
+
+    const formHtml = renderFormChips(pStats.recentEvents);
+
+    kpiHtml = `
+      <div class="player-kpi-grid">
+        <div class="player-kpi-card">
+          <span class="player-kpi-label">Career PP Titles</span>
+          <span class="player-kpi-value">${pStats.titles}</span>
+          <span class="player-kpi-sub">${escapeHtml(tierSub)}</span>
+        </div>
+        <div class="player-kpi-card">
+          <span class="player-kpi-label">Career PP Earnings</span>
+          <span class="player-kpi-value is-money">${escapeHtml(formatEur(pStats.careerEur))}</span>
+          <span class="player-kpi-sub">${yr ? `${yr}: ${escapeHtml(formatEur(pStats.seasonEur))}` : "Main Draw EUR"}</span>
+        </div>
+        <div class="player-kpi-card">
+          <span class="player-kpi-label">Career Main Draw W–L</span>
+          <span class="player-kpi-value">${pStats.wins}W – ${pStats.losses}L</span>
+          <span class="player-kpi-sub">${escapeHtml(winPct)}${yr && (pStats.seasonWins + pStats.seasonLosses) > 0 ? ` · ${yr}: ${pStats.seasonWins}-${pStats.seasonLosses}` : ""}</span>
+        </div>
+        <div class="player-kpi-card">
+          <span class="player-kpi-label">Recent Form</span>
+          <div class="player-form-chips">${formHtml || '<span class="player-kpi-sub">—</span>'}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  let chartSectionHtml = "";
+  if (!histData && state.playerDrawerLoading) {
+    chartSectionHtml = `<div class="player-chart-box"><div class="player-drawer-loading">Loading weekly evolution...</div></div>`;
+  } else {
+    const isRace = state.type === "race";
+    const chartTitle = isRace ? "FIP Race Weekly Evolution" : "FIP Official Weekly Evolution";
+    const firstDate = rawSeries.length > 0 ? formatDisplayDate(dates[rawSeries[0][0]]) : "";
+    const lastDate = rawSeries.length > 0 ? formatDisplayDate(dates[rawSeries[rawSeries.length - 1][0]]) : "";
+    const peakRank = rawSeries.length > 0 ? Math.min(...rawSeries.map((pt) => pt[1])) : null;
+    const peakPts = rawSeries.length > 0 ? Math.max(...rawSeries.map((pt) => pt[2])) : null;
+    const peakBadge = activeMetric === "rank"
+      ? (peakRank !== null ? `Peak #${peakRank}` : "")
+      : (peakPts !== null ? `High ${peakPts.toLocaleString("en-US")} pts` : "");
+    const latestPt = rawSeries.length > 0 ? rawSeries[rawSeries.length - 1] : null;
+    const defaultReadout = latestPt
+      ? `${formatDisplayDate(dates[latestPt[0]])} · #${latestPt[1]} · ${latestPt[2].toLocaleString("en-US")} pts`
+      : "";
+    const firstIdx = rawSeries.length > 0 ? rawSeries[0][0] : 0;
+    const lastIdx = rawSeries.length > 0 ? rawSeries[rawSeries.length - 1][0] : 0;
+    const missingInSpan = rawSeries.length > 1 ? (lastIdx - firstIdx + 1 - rawSeries.length) : 0;
+    let spanText = "Updates every Tuesday";
+    if (rawSeries.length > 1) {
+      const rangePart = isRace && firstIdx > 0
+        ? `Top 100 since ${firstDate}`
+        : `${firstDate} – ${lastDate}`;
+      const gapPart = missingInSpan > 0
+        ? ` · ${missingInSpan} ${missingInSpan === 1 ? "wk" : "wks"} ${isRace ? "outside Top 100" : "unranked"}`
+        : "";
+      spanText = `${rawSeries.length} weekly snapshots · ${rangePart}${gapPart}`;
+    } else if (rawSeries.length === 1) {
+      spanText = isRace && firstIdx > 0
+        ? `Entered Top 100 on ${lastDate} · updates every Tuesday`
+        : `1 weekly snapshot (${lastDate}) · updates every Tuesday`;
+    }
+
+    chartSectionHtml = `
+      <div class="player-chart-box">
+        <div class="player-chart-header">
+          <div class="player-chart-title-wrap">
+            <div class="player-chart-title">
+              <span>${chartTitle}</span>
+              ${peakBadge ? `<span class="player-chart-peak">${escapeHtml(peakBadge)}</span>` : ""}
+            </div>
+            <span class="player-chart-sub">${escapeHtml(spanText)}</span>
+          </div>
+          <div class="player-chart-controls">
+            <span class="player-chart-readout" data-chart-readout>${escapeHtml(defaultReadout)}</span>
+            <div class="chart-metric-toggle" role="group" aria-label="Chart metric">
+              <button type="button" class="chart-metric-btn ${activeMetric === "points" ? "active" : ""}" data-chart-metric="points">Points</button>
+              <button type="button" class="chart-metric-btn ${activeMetric === "rank" ? "active" : ""}" data-chart-metric="rank">Rank</button>
+            </div>
+          </div>
+        </div>
+        ${renderEvolutionChartSvg(rawSeries, dates, activeMetric, isRace, state.category === "women", pidStr)}
+      </div>
+    `;
+  }
+
+  return `
+    <tr class="player-detail-row" data-detail-for="${escapeHtml(pidStr)}">
+      <td colspan="${getVisibleColspan("players")}">
+        <div class="player-drawer-panel">
+          <div class="player-drawer-meta-bar">
+            <div class="player-profile-pills">${profilePills.join("")}</div>
+            <div class="player-profile-pills">${rightPills.join("")}</div>
+          </div>
+          ${kpiHtml}
+          ${chartSectionHtml}
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+async function togglePlayerExpand(pid) {
+  const key = String(pid);
+  if (state.expandedPlayers.has(key)) {
+    state.expandedPlayers.delete(key);
+    render();
+    return;
+  }
+  state.expandedPlayers.add(key);
+  render();
+  await ensurePlayerDrawerData(state.type, state.category);
+  if (state.view === "players" && state.expandedPlayers.has(key)) {
+    render();
+  }
+}
+
+/* ==========================================================================
    Skeleton Loader
    ========================================================================== */
 function renderSkeletonRows(cols) {
@@ -2505,36 +3168,89 @@ function renderPlayersView(dataset) {
   if (slice.length === 0) {
     renderEmptyRow("players", "No players match the selected filters.");
   } else {
+    // Calcular ranking nacional (dentro de la categoría/tipo actual) y distancias de puntos
+    const natRankMap = new Map();
+    const natCounter = new Map();
+    for (const pl of dataset.players) {
+      const c = (pl.nationality || "").trim().toUpperCase();
+      if (!c) continue;
+      const next = (natCounter.get(c) || 0) + 1;
+      natCounter.set(c, next);
+      natRankMap.set(String(pl.id), next);
+    }
+
+    const rankToMinPts = new Map();
+    const sortedDistinctRanks = [];
+    for (const pl of dataset.players) {
+      const rk = Number(pl.ranking);
+      const pts = Number(pl.points) || 0;
+      if (!rankToMinPts.has(rk)) {
+        rankToMinPts.set(rk, pts);
+        sortedDistinctRanks.push(rk);
+      }
+    }
+    sortedDistinctRanks.sort((a, b) => a - b);
+
+    const getGapText = (pl) => {
+      const rk = Number(pl.ranking);
+      const pts = Number(pl.points) || 0;
+      const idx = sortedDistinctRanks.indexOf(rk);
+      if (idx === 0 && sortedDistinctRanks.length > 1) {
+        const secondPts = rankToMinPts.get(sortedDistinctRanks[1]) || 0;
+        const lead = pts - secondPts;
+        return lead > 0 ? `Leader (+${lead.toLocaleString("en-US")} pts)` : "Co-leader";
+      }
+      if (idx > 0) {
+        const prevRank = sortedDistinctRanks[idx - 1];
+        const prevPts = rankToMinPts.get(prevRank) || 0;
+        const diff = prevPts - pts;
+        if (diff > 0) return `-${diff.toLocaleString("en-US")} pts to #${prevRank}`;
+      }
+      return "";
+    };
+
+    const hasPrevSnapshot = Boolean(dataset.previous_snapshot);
+
     els.tbody.innerHTML = slice
       .map((p) => {
+        const pidStr = String(p.id);
+        const isExpanded = state.expandedPlayers.has(pidStr);
         const code = (p.nationality || "").trim().toUpperCase();
         const ageNum = Number(p.age);
         const ageMeta = Number.isFinite(ageNum) && ageNum > 0 ? ` · ${ageNum} yrs` : "";
-        return `
-      <tr>
+        const rowHtml = `
+      <tr class="player-row ${isExpanded ? "is-expanded" : ""}" data-player-id="${escapeHtml(pidStr)}" tabindex="0" aria-expanded="${isExpanded}">
         <td class="col-rank">
           <div class="rank-cell-stack">
             ${formatRankBadge(p.ranking)}
-            ${formatMobileRankDiff(p.ranking_diff)}
+            ${formatMobileRankDiff(p.ranking_diff, hasPrevSnapshot)}
           </div>
         </td>
         <td>
-          <div class="player-stack">
-            <span class="player-name">${escapeHtml(p.name)}</span>
-            <span class="mobile-meta">
-              ${code ? `${flagImgHtml(code, "flag-sm")}<span>${escapeHtml(code)}</span>` : "—"}<span>${escapeHtml(ageMeta)}</span>
-            </span>
+          <div class="player-name-cell">
+            <svg class="expand-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            </svg>
+            <div class="player-stack">
+              <span class="player-name">${escapeHtml(p.name)}</span>
+              <span class="mobile-meta">
+                ${code ? `${flagImgHtml(code, "flag-sm")}<span>${escapeHtml(code)}</span>` : "—"}<span>${escapeHtml(ageMeta)}</span>
+              </span>
+            </div>
           </div>
         </td>
         <td class="col-country">${renderNationality(p.nationality)}</td>
         <td class="col-age">${formatAge(p.age)}</td>
-        <td class="col-diff">${formatRankDiff(p.ranking_diff)}</td>
+        <td class="col-diff">${formatRankDiff(p.ranking_diff, hasPrevSnapshot)}</td>
         <td class="col-points">
           <span class="points-main">${Number(p.points).toLocaleString("en-US")}</span>
           ${formatPointsDiff(p.points_diff)}
         </td>
       </tr>
     `;
+        return isExpanded
+          ? rowHtml + renderPlayerDrawer(p, dataset, natRankMap.get(pidStr) || 1, getGapText(p))
+          : rowHtml;
       })
       .join("");
   }
@@ -2837,6 +3553,7 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
     state.sortBy = null;
     state.sortDir = null;
     state.page = 1;
+    state.expandedPlayers.clear();
     state.expandedCountries.clear();
     state.expandedTrophyPlayers.clear();
     state.expandedEarningsPlayers.clear();
@@ -2864,7 +3581,9 @@ document.querySelectorAll(".seg-btn[data-type]").forEach((btn) => {
   btn.addEventListener("click", () => {
     if (btn.dataset.type === state.type) return;
     state.type = btn.dataset.type;
+    state.playerChartMetric = null;
     state.page = 1;
+    state.expandedPlayers.clear();
     state.expandedCountries.clear();
     syncAllControlsFromState();
     loadCurrentData();
@@ -2892,6 +3611,7 @@ document.querySelectorAll(".seg-btn[data-category]").forEach((btn) => {
     if (btn.dataset.category === state.category) return;
     state.category = btn.dataset.category;
     state.page = 1;
+    state.expandedPlayers.clear();
     state.expandedCountries.clear();
     state.expandedTrophyPlayers.clear();
     state.expandedEarningsPlayers.clear();
@@ -2942,6 +3662,21 @@ els.tbody.addEventListener("click", (e) => {
     resetAllFilters();
     return;
   }
+  const metricBtn = e.target.closest(".chart-metric-btn[data-chart-metric]");
+  if (metricBtn) {
+    e.stopPropagation();
+    const nextMetric = metricBtn.dataset.chartMetric;
+    if (nextMetric === "points" || nextMetric === "rank") {
+      state.playerChartMetric = nextMetric;
+      render();
+    }
+    return;
+  }
+  if (state.view === "players") {
+    const row = e.target.closest("tr.player-row");
+    if (row && row.dataset.playerId) togglePlayerExpand(row.dataset.playerId);
+    return;
+  }
   if (state.view === "countries") {
     const row = e.target.closest("tr.country-row");
     if (row && row.dataset.countryCode) toggleCountryExpand(row.dataset.countryCode);
@@ -2963,9 +3698,22 @@ els.tbody.addEventListener("click", (e) => {
   }
 });
 
+els.tbody.addEventListener("mouseover", (e) => {
+  const dot = e.target.closest(".chart-dot[data-chart-tip]");
+  if (!dot) return;
+  const box = dot.closest(".player-chart-box");
+  const readout = box ? box.querySelector("[data-chart-readout]") : null;
+  if (readout) readout.textContent = dot.dataset.chartTip;
+});
+
 els.tbody.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
-  if (state.view === "countries") {
+  if (state.view === "players") {
+    const row = e.target.closest("tr.player-row");
+    if (!row || !row.dataset.playerId) return;
+    e.preventDefault();
+    togglePlayerExpand(row.dataset.playerId);
+  } else if (state.view === "countries") {
     const row = e.target.closest("tr.country-row");
     if (!row || !row.dataset.countryCode) return;
     e.preventDefault();
